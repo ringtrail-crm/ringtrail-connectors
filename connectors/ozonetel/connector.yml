@@ -1,0 +1,75 @@
+# Ozonetel CloudAgent: every call of the customer's CloudAgent campaigns, as a Ringtrail call.
+# CloudAgent's Callback URL posts each call's summary when it ends (or five minutes later, with
+# the disposition): a form whose field "data" holds the call as JSON, or, with AdvancedCallBacks
+# on, a list of the call and its participants (only the call has a CallerID; the rest are passed by).
+# Fields as in Ozonetel's docs (docs.ozonetel.com: Voice Callback Details, Callback URL Config,
+# Admin Settings, Inbound and Outbound Campaign). Ozonetel doesn't sign callbacks, sends no header
+# or token we can check, and publishes no addresses: the connection's secret address is the check,
+# and the customer may add their own allowed ranges.
+# Every callback carries the customer's Ozonetel API key (Apikey): dropped (engine level 2) before
+# anything reads or keeps the call, so it never reaches the call's raw text.
+# Times are "2006-01-02 15:04:05" in the examples (the table says YYYY:MM:DD) with no zone: read
+# as India time. Talk time is CallDuration (HH:MM:SS, level 2), for answered calls only. The agent is
+# their phone number (matched to their work number in Ringtrail), or their agent ID without one.
+# The docs name no host for AudioFile (only "http://recordings.xxx/xxx/xxx.mp3"), so recordings
+# aren't fetched.
+id: ozonetel
+version: 1.0.0
+engine: {min: 2, target: 2}
+name: Ozonetel
+kind: calls
+setup: self
+plans: [team, business]   # phone systems: Team and Business (docs/connectors.md, Plans)
+scopes: [calls.create]
+settings:
+  - {key: numbers, label: "Your Ozonetel numbers", type: phones, max: 50,
+     help: "Your campaigns' DIDs, so a call the phone app also logs isn't counted twice"}
+  - {key: agents, label: "Agents", type: user_map, advanced: true,
+     help: "Only agents whose CloudAgent phone number isn't their work number in Ringtrail: their number (or agent ID, if they have no number) = the person"}
+  - {key: allowed_ips, label: "Only from these addresses", type: ip_ranges, advanced: true,
+     help: "Ozonetel's addresses, if their support gives you the list"}
+inbound:
+  methods: [POST]
+  format: form_json          # data={…} (one call) or data=[{…}, …] (AdvancedCallBacks)
+  field: data
+  ips: {setting: allowed_ips}
+  reply: {status: 200, body: "OK"}
+map:
+  external_id: [monitorUCID, UCID]     # UCID in AdvancedCallBacks
+  customer: CallerID
+  virtual_number: [Did, dId, DID]      # the docs spell it all three ways
+  agent: [AgentPhoneNumber, AgentID]
+  direction:
+    from: Type
+    values: {inbound: inbound, manual: outbound, preview: outbound, progressive: outbound,
+             predictive: outbound, ivr: outbound}
+  started_at: {from: StartTime, layout: "2006-01-02 15:04:05", zone: Asia/Kolkata}
+  ended_at: {from: EndTime, layout: "2006-01-02 15:04:05", zone: Asia/Kolkata}
+  talk_s:
+    cases:
+      - {when: {field: Status, equals: Answered}, from: CallDuration}
+  status:
+    cases:
+      - {when: {field: CustomerStatus, equals: Busy}, value: busy}
+      - {when: {field: CustomerStatus, in: [InvalidNumber, InvalidNumberFormat, NoRouteDestination, ISDDisabled,
+                                           SubcriberAbsent, Congestion, exception]}, value: failed}
+    from: Status
+    values: {answered: answered, notanswered: missed}
+drop: [Apikey]                         # the customer's Ozonetel key, in every callback
+ignore:
+  - {field: Type, in: [Mail, Chat]}    # call types in the docs that aren't calls
+limits: {arrivals_per_min: 300, message_kb: 32, recording_mb: 100}
+budgets: {calls.create: 5000}
+ceilings: {calls.create: 20000, arrivals_per_min: 1200}
+copy:
+  summary: "Every call of your Ozonetel CloudAgent campaigns in Ringtrail as it ends, with the agent who took it and follow-ups."
+  steps: |
+    1. In CloudAgent, open Admin › Settings › Admin settings › Account Settings › System Settings and
+       paste this connection's address as the Callback URL. A campaign with its own "URL to Push" sends
+       there instead: paste the address there too, or clear it.
+    2. Under General Settings, turn on "Send callback immediately" so each call comes as it ends
+       (otherwise it comes five minutes later).
+    3. Here, enter your Ozonetel numbers (your campaigns' DIDs). Each agent's work number in Ringtrail
+       should be their CloudAgent phone number; for anyone else, add them under More options › Agents.
+    4. Recordings stay in CloudAgent for now; they aren't brought in.
+    5. Make a short call to one of your Ozonetel numbers and hang up: it shows in Ringtrail as a call.

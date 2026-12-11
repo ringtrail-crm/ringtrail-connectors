@@ -1,0 +1,44 @@
+# Webhook out: Ringtrail's events (a new lead, a call filed, a call analysed) sent to the
+# customer's own address, signed like the Custom webhook's (docs/connectors.md, "Events out").
+# It reaches only the host of the address they give, over HTTPS, never an inside address.
+id: webhook-out
+version: 1.0.0
+engine: {min: 2, target: 2}
+name: Webhook out
+kind: events
+setup: custom
+scopes: [leads.read, calls.read, events.send]
+on: [lead.created, call.created, call.analysed]
+settings:
+  - {key: url, label: "Send to", type: https_url, required: true, help: "Your system's address: https only, a name, not an IP address."}
+  - {key: signing_secret, label: "Signing secret", type: secret, generate: true, help: "Made when you connect and shown once: check each message's X-Ringtrail-Signature with it."}
+outbound:
+  hosts: ["{url.host}"]
+send:
+  method: POST
+  url: "{url}"
+  body:
+    v: 1                       # the event format's version (docs/connectors.md, "Versions")
+    event: "{event.type}"
+    id: "{event.id}"
+    at: "{event.at}"
+    lead: "{lead}"
+    call: "{call}"
+  headers: {Ringtrail-Event: "{event.id}"}
+  sign: {hmac: sha256, key: "{signing_secret}", data: "{timestamp}.{body}", header: X-Ringtrail-Signature,
+         timestamp_header: X-Ringtrail-Timestamp}
+limits: {sends_per_min: 60}
+budgets: {events.send: 5000}
+ceilings: {events.send: 20000, sends_per_min: 300}
+copy:
+  summary: "Every new lead and call sent to your own system the moment it happens, signed."
+  steps: |
+    1. Enter your system's address (https). Ringtrail sends it a POST with a JSON body for each new lead,
+       each call filed and each call analysed: {"v": 1, "event": "lead.created", "id": "evt_…", "at": "…",
+       "lead": {…}, "call": {…}}.
+    2. Keep the signing secret shown when you connect. Each message has X-Ringtrail-Timestamp (Unix time)
+       and X-Ringtrail-Signature: the HMAC-SHA256, as hex, of the timestamp, a dot and the exact body.
+       Refuse a message whose signature doesn't match or whose time is more than 5 minutes off.
+    3. Answer 2xx when you have it. Anything else is sent again (up to 6 times over a day); the same
+       Ringtrail-Event header means the same event, so keep the first.
+    4. Test connection sends a test event now.

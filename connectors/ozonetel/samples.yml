@@ -1,0 +1,102 @@
+# Ozonetel's two documented callback examples (Voice Callback Details: "Direct Call" and "Advanced
+# Callback"), their "xxxx" placeholders filled with made-up people, numbers and a fake key; the
+# others are the Direct Call shape with other values from the docs' table. The docs send it as
+# application/x-www-form-urlencoded, but their curl uses -F (multipart): both are here.
+# talk_s is CallDuration (HH:MM:SS) for answered calls; the agent is AgentPhoneNumber. Apikey is dropped.
+- name: the docs' direct call, a predictive call nobody answered (form)
+  method: POST
+  content_type: "application/x-www-form-urlencoded;"
+  body: "data=%7B%22AgentID%22%3A%22priya.agent%22%2C%22AgentName%22%3A%22Priya+Sharma%22%2C%22AgentPhoneNumber%22%3A%229812345670%22%2C%22AgentStatus%22%3A%22NotDialed%22%2C%22AgentUniqueID%22%3A%221021%22%2C%22Apikey%22%3A%22test-ozonetel-apikey-not-real%22%2C%22AudioFile%22%3A%22%22%2C%22CallDuration%22%3A%2200%3A00%3A52%22%2C%22CallerConfAudioFile%22%3A%22%22%2C%22CallerID%22%3A%229876543210%22%2C%22CampaignName%22%3A%22Demo_Outbound%22%2C%22CampaignStatus%22%3A%22ONLINE%22%2C%22Comments%22%3A%22%22%2C%22ConfDuration%22%3A%2200%3A00%3A00%22%2C%22CustomerStatus%22%3A%22NormalUnspecified%22%2C%22DataUniqueId%22%3A%2255501%22%2C%22DialStatus%22%3A%22NormalUnspecified%22%2C%22DialedNumber%22%3A%229876543210%22%2C%22Did%22%3A%22918012345678%22%2C%22Disposition%22%3A%22%22%2C%22Duration%22%3A%2200%3A00%3A00%22%2C%22EndTime%22%3A%222024-05-20+09%3A36%3A07%22%2C%22FallBackRule%22%3A%22CustDial%22%2C%22HangupBy%22%3A%22AgentHangup%22%2C%22HoldDuration%22%3A%2200%3A00%3A00%22%2C%22Location%22%3A%22Pune%22%2C%22PhoneName%22%3A%22priya-desk%22%2C%22Skill%22%3A%22Outbound_Team%22%2C%22StartTime%22%3A%222024-05-20+09%3A35%3A15%22%2C%22Status%22%3A%22NotAnswered%22%2C%22TimeToAnswer%22%3A%22%22%2C%22TransferType%22%3A%22No+Transfers%22%2C%22TransferredTo%22%3A%22%22%2C%22Type%22%3A%22Predictive%22%2C%22UUI%22%3A%22%22%2C%22UserName%22%3A%22demo_account%22%2C%22WrapUpDuration%22%3A%2200%3A00%3A00%22%2C%22monitorUCID%22%3A%224371234567%22%7D"
+  want:
+    call:
+      external_id: "4371234567"
+      customer: "9876543210"
+      virtual_number: "918012345678"
+      agent: "9812345670"
+      direction: outbound
+      started_at: "2024-05-20T04:05:15Z"
+      ended_at: "2024-05-20T04:06:07Z"
+      talk_s: 0
+      status: missed
+- name: an incoming call an agent answered (multipart, as the docs' curl -F)
+  method: POST
+  content_type: "multipart/form-data; boundary=ozfakeboundary"
+  body: |
+    --ozfakeboundary
+    Content-Disposition: form-data; name="data"
+
+    {"AgentID":"anita.agent","AgentName":"Anita Rao","AgentPhoneNumber":"9812345672","AgentStatus":"answered","AgentUniqueID":"1022","Apikey":"test-ozonetel-apikey-not-real","AudioFile":"","CallDuration":"00:01:01","CallerConfAudioFile":"","CallerID":"9876543212","CampaignName":"Demo_Inbound","CampaignStatus":"ONLINE","Comments":"","ConfDuration":"00:00:00","CustomerStatus":"answered","DataUniqueId":"","DialStatus":"answered","DialedNumber":"9812345672","Did":"918012345678","Disposition":"","Duration":"00:01:10","EndTime":"2026-12-10 11:43:15","FallBackRule":"AgentDial","HangupBy":"UserHangup","HoldDuration":"00:00:00","Location":"Pune","PhoneName":"anita-desk","Skill":"Inbound_Team","StartTime":"2026-12-10 11:42:05","Status":"Answered","TimeToAnswer":"00:00:09","TransferType":"No Transfers","TransferredTo":"","Type":"Inbound","UUI":"","UserName":"demo_account","WrapUpDuration":"00:00:00","monitorUCID":"4371234569"}
+    --ozfakeboundary--
+  want:
+    call:
+      external_id: "4371234569"
+      customer: "9876543212"
+      virtual_number: "918012345678"
+      agent: "9812345672"
+      direction: inbound
+      started_at: "2026-12-10T06:12:05Z"
+      ended_at: "2026-12-10T06:13:15Z"
+      talk_s: 61
+      status: answered
+- name: the docs' advanced callback, a call and its participant (form)
+  method: POST
+  content_type: "application/x-www-form-urlencoded;"
+  body: "data=%5B%7B%22AgentID%22%3A%22rahul.agent%22%2C%22AgentName%22%3A%22Rahul+Verma%22%2C%22AgentPhoneNumber%22%3A%229812345671%22%2C%22AgentStatus%22%3A%22answered%22%2C%22AgentUniqueID%22%3A5%2C%22Apikey%22%3A%22test-ozonetel-apikey-not-real%22%2C%22AudioFile%22%3A%22%22%2C%22CallDuration%22%3A%2200%3A01%3A05%22%2C%22CallID%22%3A88001%2C%22CallerConfAudioFile%22%3A%22%22%2C%22CallerID%22%3A%229876543211%22%2C%22CampaignName%22%3A%22test%22%2C%22CampaignStatus%22%3A%22ONLINE%22%2C%22Comments%22%3A%22%22%2C%22ConfDuration%22%3A%2200%3A00%3A00%22%2C%22CustomerStatus%22%3A%22answered%22%2C%22DID%22%3A%22918012345678%22%2C%22DataUniqueId%22%3A%22%22%2C%22DialStatus%22%3A%22answered%22%2C%22DialedNumber%22%3A%229876543211%22%2C%22Disposition%22%3A%22Follow+up%22%2C%22Duration%22%3A%2200%3A01%3A27%22%2C%22EndTime%22%3A%222024-04-19+15%3A13%3A08%22%2C%22FallBackRule%22%3A%22AgentDial%22%2C%22HangupBy%22%3A%22AgentHangup%22%2C%22HoldDuration%22%3A%2200%3A00%3A00%22%2C%22Location%22%3A%22%22%2C%22PhoneName%22%3A%22rahul-desk%22%2C%22Skill%22%3A%22%22%2C%22StartTime%22%3A%222024-04-19+15%3A11%3A41%22%2C%22Status%22%3A%22Answered%22%2C%22TimeToAnswer%22%3A%2200%3A00%3A22%22%2C%22TransferType%22%3A%22No+Transfers%22%2C%22TransferredTo%22%3A%22%22%2C%22Type%22%3A%22Manual%22%2C%22UCID%22%3A4371234568%2C%22UUI%22%3A%22%22%2C%22UserName%22%3A%22demo_account%22%2C%22WrapUpDuration%22%3A%2200%3A00%3A05%22%7D%2C%7B%22AgentName%22%3A%22Rahul+Verma%22%2C%22Audio%22%3Anull%2C%22CallID%22%3A88001%2C%22DID%22%3A%22918012345678%22%2C%22DialStatus%22%3A%22SUCCESS%22%2C%22EndTime%22%3Anull%2C%22ExitStatus%22%3A%22answered%22%2C%22ParticipantNumber%22%3A%229876543211%22%2C%22PickupTime%22%3A%222024-04-19+15%3A12%3A54%22%2C%22StartTime%22%3A%222024-04-19+15%3A12%3A53%22%2C%22UCID%22%3A4371234568%7D%5D"
+  want:
+    call:
+      external_id: "4371234568"
+      customer: "9876543211"
+      virtual_number: "918012345678"
+      agent: "9812345671"
+      direction: outbound
+      started_at: "2024-04-19T09:41:41Z"
+      ended_at: "2024-04-19T09:43:08Z"
+      talk_s: 65
+      status: answered
+    ignored: no customer number
+- name: a progressive call to a busy number
+  method: POST
+  content_type: "multipart/form-data; boundary=ozfakeboundary"
+  body: |
+    --ozfakeboundary
+    Content-Disposition: form-data; name="data"
+
+    {"AgentID":"priya.agent","AgentStatus":"NotDialed","Apikey":"test-ozonetel-apikey-not-real","CallerID":"9876543213","CustomerStatus":"Busy","DialStatus":"not_answered","Did":"918012345678","EndTime":"2026-12-10 10:05:20","StartTime":"2026-12-10 10:05:11","Status":"NotAnswered","Type":"Progressive","monitorUCID":"4371234570"}
+    --ozfakeboundary--
+  want:
+    call: {external_id: "4371234570", customer: "9876543213", direction: outbound, status: busy, talk_s: 0,
+           started_at: "2026-12-10T04:35:11Z"}
+- name: a preview call to an invalid number
+  method: POST
+  content_type: "multipart/form-data; boundary=ozfakeboundary"
+  body: |
+    --ozfakeboundary
+    Content-Disposition: form-data; name="data"
+
+    {"AgentID":"priya.agent","AgentStatus":"answered","Apikey":"test-ozonetel-apikey-not-real","CallerID":"98765","CustomerStatus":"InvalidNumber","DialStatus":"invalid_number","Did":"918012345678","EndTime":"2026-12-10 10:07:02","StartTime":"2026-12-10 10:07:00","Status":"NotAnswered","Type":"Preview","monitorUCID":"4371234571"}
+    --ozfakeboundary--
+  want:
+    call: {external_id: "4371234571", customer: "98765", direction: outbound, status: failed, talk_s: 0}
+- name: a chat isn't a call
+  method: POST
+  content_type: "multipart/form-data; boundary=ozfakeboundary"
+  body: |
+    --ozfakeboundary
+    Content-Disposition: form-data; name="data"
+
+    {"AgentID":"anita.agent","Apikey":"test-ozonetel-apikey-not-real","CallerID":"9876543214","StartTime":"2026-12-10 10:10:00","Status":"Answered","Type":"Chat","monitorUCID":"4371234572"}
+    --ozfakeboundary--
+  want: {ignored: "ignored: Type"}
+- name: no call id
+  method: POST
+  content_type: "multipart/form-data; boundary=ozfakeboundary"
+  body: |
+    --ozfakeboundary
+    Content-Disposition: form-data; name="data"
+
+    {"AgentID":"anita.agent","CallerID":"9876543215","StartTime":"2026-12-10 10:12:00","Status":"Answered","Type":"Inbound"}
+    --ozfakeboundary--
+  want: {ignored: no call id}
+- name: a GET isn't taken
+  method: GET
+  want: {refused: 405}

@@ -1,0 +1,239 @@
+# Ringtrail connectors
+
+A **connector** brings leads or calls from another service into [Ringtrail](https://ringtrail.in), the CRM
+for telecalling teams: a property portal, a marketplace like IndiaMART, a phone system like Exotel, a
+website form. Or it sends Ringtrail's own events (a new lead, a call) out to another system.
+
+A connector is **data, not code**: a manifest (`connector.yml`) that says what it receives, how each message
+becomes a Ringtrail lead or call, who may send it, and the only hosts it may reach; and samples
+(`samples.yml`) that prove it. Ringtrail reviews and signs every connector before any Ringtrail server will
+run it.
+
+This repository is where connectors are built and submitted, Ringtrail's own included: they are the examples
+to learn from.
+
+## What's here
+
+| | |
+|---|---|
+| `connectors/<id>/` | One folder per connector: `connector.yml`, `samples.yml`, `guide.md` (how a customer sets it up), and optionally `icon.svg` or `icon.png`. Nothing else. |
+| `template/` | A small leads connector to start from. Every line is commented. |
+| `signed/<id>-<version>.rtcs` | Each maker's connector, signed with their own key. Ringtrail signs its own when it publishes them. |
+| `makers.yml` | The developer key list: each maker's name and the public keys registered to it. |
+| `tool.lock` | The `ringtrail-connect` release that CI uses. |
+
+## How a connector reaches customers
+
+1. **You** build it in a folder here, test it with `ringtrail-connect`, sign it with your key, and open a
+   pull request.
+2. **CI** runs every sample, works out the engine level it needs, warns about anything being retired,
+   checks that every address it reaches is one of its hosts, and checks your signature against
+   `makers.yml` (see [What CI checks](#what-ci-checks)).
+3. **We review it**: what data it takes in, where it sends anything, how it treats secrets, and that it
+   follows the service's public documentation. Then we merge it.
+4. **We sign and publish it.** Ringtrail's signature goes on the package and on the catalogue that
+   Ringtrail servers fetch from `connectors.ringtrail.in`. A server installs only what Ringtrail has
+   signed, and runs each connector's samples again before it does.
+5. **A customer's admin** connects it under Administration › Integrations. Its card says who made it:
+   "Acme Telecom · reviewed by Ringtrail".
+
+## Get the tool
+
+Download `ringtrail-connect` for your computer from this repository's
+[Releases](https://github.com/ringtrail-crm/ringtrail-connectors/releases) (Linux, macOS, Windows), check it
+against the release's `SHA256SUMS`, and make it executable:
+
+```sh
+sha256sum ringtrail-connect-linux-amd64    # macOS: shasum -a 256 ringtrail-connect-darwin-arm64
+grep linux-amd64 SHA256SUMS                # the same checksum, or don't use it
+chmod +x ringtrail-connect-linux-amd64 && mv ringtrail-connect-linux-amd64 ringtrail-connect
+./ringtrail-connect version
+```
+
+| Command | What it does |
+|---|---|
+| `ringtrail-connect test <folder>` | Runs the samples and prints what each gives; then the engine level its keys need, what it reaches, and any warning or problem. The same check CI runs. |
+| `ringtrail-connect keygen` | Makes your signing key: a private half (yours alone) and a public half (for `makers.yml`). |
+| `ringtrail-connect sign <folder> --key <file> --author "<name>" --out signed` | Packs the folder (the same bytes every time) and signs it: `signed/<id>-<version>.rtcs`. |
+| `ringtrail-connect check-signed <file.rtcs> --makers makers.yml --folder <folder>` | Checks your signature, your key for your name, and that it's the folder as it is now. |
+| `ringtrail-connect check-makers makers.yml` | Checks the key list reads. |
+| `ringtrail-connect pack <folder>` | Just the package (`<id>-<version>.rtc`), unsigned. |
+| `ringtrail-connect verify <file.rtcs>` | Checks a published package: your signature and Ringtrail's review. |
+
+## Make a connector
+
+```sh
+cp -r template connectors/acme-leads        # the folder's name is the connector's id
+# edit connectors/acme-leads/connector.yml, samples.yml and guide.md
+./ringtrail-connect test connectors/acme-leads
+```
+
+Build only from the service's **public documentation**: its message formats, its addresses, its API.
+Samples are messages shaped exactly as that documentation shows them, with **made-up names, numbers and
+ids**: never a real person's data, never real keys. Ringtrail's own connectors in `connectors/` show the
+patterns: a push with a catch-up (IndiaMART), calls with recordings (Exotel, Smartflo), a token in a header
+(MyOperator), a key the sender puts in every message that must never be kept (Ozonetel's `drop:`), events
+out (Webhook out).
+
+### The manifest
+
+Unknown keys are errors, never skipped: a typo can't quietly drop a check.
+
+| Key | |
+|---|---|
+| `id` | Lower-case letters, digits and `-`, 2 to 41 characters. The folder's name. |
+| `version` | `1.0.0`. Raise it with every change: a fix `1.0.1`, something new `1.1.0`, a big change `2.0.0`. |
+| `engine` | `{min: 1, target: 2}`. See [Engine levels](#engine-levels). |
+| `name` | As the card shows it, up to 60 characters. |
+| `kind` | `leads`, `calls`, or `events` (sends Ringtrail's events out). |
+| `setup` | `self` (the customer sets it up), `portal` (the service's support switches it on) or `custom`. |
+| `scopes` | What it may do. Leads: `[leads.create]`. Calls: `[calls.create]`. Events: `leads.read`, `calls.read`, `events.send`. |
+| `lead_source` | Leads only: `Portal`, `Web Site`, `Partner`, `Campaign` or `Other`. |
+| `settings` | What the connect form asks for (below). |
+| `check` | Test connection: `{get: <address>, expect: 200, show: <path in the JSON reply>}`. |
+| `inbound` | How messages come and who may send them (below). |
+| `outbound` | Every host it may reach, and the credentials for each (below). |
+| `map` | Each standard field, and where it is in the message (below). |
+| `extras` | Leads: lines on the lead for what has no field: `[{label: Product, from: QUERY_PRODUCT_NAME}]`. |
+| `ignore` | Messages that are never a lead or call: `[{field: type, equals: test}]`; also `matches` (a regular expression), `in` (a list) or `empty: true`. |
+| `drop` | Fields never kept or read, at most 10 (a key the sender puts in every message). Level 2. |
+| `catch_up` | Fetches what a push may have missed: `every` (at least `5m`), `get` (an address with `{since}` and `{until}`), `since_layout`, `zone`, `items`, and its own `map` and `ignore` if the list's names differ. Needs `limits.poll_every`. |
+| `on`, `send` | Events: which events (`lead.created`, `call.created`, `call.analysed`) and how they're sent (`method`, `url`, `body`, `headers`, `sign`). Level 2. |
+| `limits` | What it may use. `arrivals_per_min` (1–3000) and `message_kb` (1–1024); calls `recording_mb` (1–200); with hosts `requests_per_min` (1–600); with a catch-up `poll_every`; events `sends_per_min` (1–600). |
+| `budgets` | A day's most for each scope it writes with: `{leads.create: 1000}` (up to 100000). |
+| `ceilings` | How far a customer may raise a budget or limit. |
+| `copy` | The card's words: `summary` (one line) and `steps` (how to set it up). Plain words for the customer. |
+| `plans` | Leave it out (every plan) unless we've agreed otherwise. |
+
+**Settings**: `{key, label, type, help, required, default, advanced, …}`. Types: `text` (with `pattern`),
+`secret` (kept encrypted; `generate: true` makes one at connect and shows it once), `number` (`min`, `max`),
+`duration`, `choice` (`options`), `toggle`, `https_url`, `phones` (the service's numbers), `ip_ranges`,
+`user_map` (the service's agents to Ringtrail users), `field_map` (the sender's own fields kept on the lead),
+`assign`. `advanced: true` puts it under More options. `was: <old key>` renames a setting in an update and
+moves its value across.
+
+**Inbound**: `methods` (`GET`, `POST`), `format` (`query`, `form`, `json`, or `form_json` with `field`),
+`items` (a list in the message: each item is one lead or call), `reply` (`{status: 200, body: "OK"}`), and
+who may send, as strongly as the service allows. Every connection has its own secret address anyway.
+
+- `verify`: the sender's signature, an HMAC (`hmac: sha256`, `key: "{secret_setting}"`, `header`,
+  `data` over `{body}` and `{timestamp}`, `timestamp_header`, `window` up to `1h`, `required`).
+- `token`: a value the sender adds, in a `header`, a `query` parameter or `basic` auth.
+- `ips`: the sender's published ranges (`list` with `required: true`), and the customer's own
+  (`setting`: an `ip_ranges` setting).
+
+**Outbound**: `hosts` lists every host it reaches, over HTTPS: `api.example.com`, `*.example.com`, or a
+host with a path (`bucket.example.com/recordings/`) so a shared host isn't opened whole; at level 2,
+`"{url_setting.host}"` for an address the customer gives. Never an address, never a port. `auth` binds
+credentials to hosts (`basic`, `header` or `query`, from settings): they're never sent anywhere else,
+redirects included. Nothing outside `hosts` is reachable, and nothing inside the customer's network.
+
+**Map**: each field is a path (`RESPONSE.SENDER_MOBILE`, `payload.legs.0.type`), a list of paths (the first
+one filled in), or `{from, join + sep, value, zone, layout, values, default, regex, cases}`. `value` may be a
+setting (`"{region}"`); `values` renames (`{no-answer: missed}`); times without a zone are in `zone`
+(default `Asia/Kolkata`).
+
+| Kind | Fields | Needed |
+|---|---|---|
+| leads | `external_id`, `name`, `phone`, `email`, `city`, `message`, `requirement`, `listing_ref`, `campaign`, `submitted_at`, `agent` | `external_id`, and `phone` or `email` |
+| calls | `external_id`, `customer`, `virtual_number`, `agent`, `direction` (`inbound`, `outbound`), `started_at`, `ended_at`, `talk_s`, `status` (`answered`, `missed`, `busy`, `failed`, `voicemail`), `recording` | `external_id`, `customer`, `started_at`, `status` |
+
+### Samples
+
+At least 3, each with what it must give. `ringtrail-connect test` runs them at a fixed clock
+(2026-12-10 12:00 UTC), so they give the same result everywhere.
+
+```yaml
+- name: an enquiry
+  method: POST                     # or GET; catch_up: true for an item of the catch-up list
+  query: "key=s3cret"
+  content_type: application/json
+  body: '{"lead": {"id": "EL-1001", "mobile": "98765 43210"}}'
+  settings: {webhook_key: s3cret}  # the connection's settings for this message
+  want:
+    lead: {external_id: EL-1001, phone: "98765 43210"}   # or leads: [...], call: {...}
+- name: a test message is no lead
+  …
+  want: {ignored: "ignored: type"}
+- name: without the key, refused
+  …
+  want: {refused: 401}
+```
+
+Cover what the service really sends: each message type, the ones to ignore, and a refusal for each check
+on who may send. For calls, sample a recording link so CI can check its host; for a catch-up, an item of
+its list.
+
+### Engine levels
+
+The engine that runs connectors has a **level**; each Ringtrail release says which it has, and every key
+belongs to the level that added it. Level 2 added events out, `drop`, and `{setting.host}` in hosts.
+
+- `engine.min` is the level its keys need: `ringtrail-connect test` works it out ("its keys need level 1").
+  Lower is refused; higher only narrows the servers that offer it, so CI warns.
+- `engine.target` is the level you tested with, and the behaviour it gets when a level changes a default.
+  New versions target one of the two newest levels.
+- A key being retired still works; CI warns and says what to use instead, and it's removed no sooner than
+  12 months later.
+
+## Become a maker
+
+Before your first submission, register your key:
+
+```sh
+./ringtrail-connect keygen
+```
+
+It prints a `private:` line and a `public:` line. Keep the private half in a file only you can read
+(`chmod 600`), outside this repository, and back it up: it is what makes a connector yours. Then open an
+issue titled **Maker: \<your name\>** with:
+
+- your name exactly as cards should show it (a person or a company),
+- your GitHub account,
+- your public key,
+- your website or another way for us to check who you are.
+
+Once we've checked, we add you to `makers.yml`. Ringtrail's review refuses a maker's name signed with any
+other key, so no one else can publish as you. A new computer: register another key the same way. A lost or
+leaked key: tell us at once (privately, as for a security problem) and we take it off the list.
+
+## Sign and submit
+
+```sh
+./ringtrail-connect sign connectors/acme-leads --key ~/acme.key --author "Acme Telecom" --out signed
+./ringtrail-connect check-signed signed/acme-leads-1.0.0.rtcs --makers makers.yml --folder connectors/acme-leads
+```
+
+Open a pull request with the folder and the signed package. Signing covers the exact bytes of the folder,
+so sign again after any change.
+
+**An update**: change the folder, raise `version`, sign again, and remove the old `.rtcs`. On servers:
+
+- A fix (same scopes and hosts) installs by itself where Auto-update is on, and can be rolled back.
+- These wait for the customer's admin to approve: a new major version, new scopes, new hosts, another kind,
+  weaker checks on who may send, a new required setting, a removed setting (its value is deleted), a secret
+  setting made visible, and **any update from a different maker** than the version installed.
+- `was:` moves a renamed setting's value across, secrets included.
+
+A connector is its maker's: an update to someone else's connector isn't accepted here. If one you rely on
+is abandoned, open an issue.
+
+## What CI checks
+
+On every pull request, on GitHub's own runners, with the `ringtrail-connect` release in `tool.lock`:
+
+- The repository holds only what's listed in [What's here](#whats-here) (no keys, no builds).
+- `makers.yml` reads: every name and key once.
+- Every folder in `connectors/` and `template/`: its id is its folder's name, every sample gives what it
+  says, its `engine.min` is what its keys need, nothing being retired is used without a warning, and its Test
+  connection, catch-up and recording addresses are all within its `hosts`.
+- Every `signed/<id>-<version>.rtcs`: signed by a maker in `makers.yml` with one of their keys, and exactly
+  the folder `connectors/<id>` as it is now. One per connector.
+
+Our review then reads the diff. Ringtrail's signing keys are never in this repository or its CI.
+
+## Security
+
+Never commit a private key (`.gitignore` keeps out `*.key`). Report a security problem privately, as
+[our security policy](https://github.com/ringtrail-crm/.github/blob/main/SECURITY.md) says, never in an
+issue or pull request.

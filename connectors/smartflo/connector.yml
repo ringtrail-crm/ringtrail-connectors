@@ -1,0 +1,87 @@
+# Tata Tele Smartflo: every call on the customer's Smartflo numbers, as a Ringtrail call with its
+# recording. A Smartflo webhook on the "Call hangup (Missed or Answered)" trigger POSTs one JSON
+# message per call when it ends.
+# Smartflo's webhook body is a template the customer types in (keys with "$variable" values), so the
+# body in copy.steps uses the documented variable names as its keys and the map reads those keys.
+# Fields as in Smartflo's docs (docs.smartflo.tatatelebusiness.com: docs/webhook, the "Call hangup
+# (Missed or Answered)" variables; reference/v1callrecords for the recording address). Smartflo
+# doesn't sign webhooks and publishes no addresses for them; it does send headers the customer adds
+# (Add Webhook › Headers), so the connection's token comes in Authorization, and the customer may add
+# their own allowed ranges. Numbers come as Smartflo writes them (918012345678, 9876543210).
+id: smartflo
+version: 1.0.0
+engine: {min: 1, target: 1}
+name: Tata Tele Smartflo
+kind: calls
+setup: self
+plans: [team, business]   # phone systems: Team and Business (docs/connectors.md, Plans)
+scopes: [calls.create]
+settings:
+  - {key: webhook_token, label: "Webhook token", type: secret, generate: true,
+     help: "Made when you connect and shown once. In Smartflo's webhook, under Headers, add the key Authorization with this as its value."}
+  - {key: numbers, label: "Your Smartflo numbers", type: phones, max: 50,
+     help: "So a call the phone app also logs (from one of these numbers) isn't counted twice"}
+  - {key: agents, label: "Agents", type: user_map, advanced: true,
+     help: "Only agents whose Smartflo number isn't their work number in Ringtrail: their number = the person"}
+  - {key: allowed_ips, label: "Only from these addresses", type: ip_ranges, advanced: true,
+     help: "Smartflo's addresses, if their support gives you the list"}
+inbound:
+  methods: [POST]
+  format: json
+  token:
+    header: Authorization    # a leading "Bearer " is taken off
+    value: "{webhook_token}"
+  ips: {setting: allowed_ips}
+  reply: {status: 200, body: "OK"}
+outbound:
+  hosts:
+    # Recording links (reference/v1callrecords: https://cloudphone.tatateleservices.com/file/recording?callId=…&token=…).
+    # The link carries its own token: no credentials are sent.
+    - cloudphone.tatateleservices.com/file/
+map:
+  external_id: call_id       # the same for every trigger of one call ($uuid changes per connection)
+  customer:
+    cases:
+      - {when: {field: direction, matches: "(?i)^in"}, from: [customer_number_with_prefix, caller_id_number]}
+    from: [customer_number_with_prefix, call_to_number]
+  virtual_number:
+    cases:
+      - {when: {field: direction, matches: "(?i)^in"}, from: call_to_number}
+    from: caller_id_number
+  agent: answered_agent_number
+  direction:
+    from: direction
+    values: {inbound: inbound, outbound: outbound, clicktocall: outbound, click_to_call: outbound,
+             broadcast: outbound, "Dialer(outbound)": outbound}
+  started_at: {from: start_stamp, zone: Asia/Kolkata}
+  ended_at: {from: end_stamp, zone: Asia/Kolkata}
+  talk_s: billsec
+  status:
+    from: call_status
+    values: {answered: answered, missed: missed}
+  recording: recording_url
+limits: {arrivals_per_min: 300, message_kb: 32, recording_mb: 100, requests_per_min: 60}
+budgets: {calls.create: 5000}
+ceilings: {calls.create: 20000, arrivals_per_min: 1200}
+copy:
+  summary: "Every call on your Smartflo numbers in Ringtrail, with its recording, summary and follow-ups."
+  steps: |
+    1. Webhooks are switched on by Smartflo's support team: ask them to enable Webhook for your account.
+    2. In Smartflo, open API Connect › Webhook › Add Webhook and fill it in:
+       Name: Ringtrail. Trigger: Call hangup (Missed or Answered). URL: this connection's address.
+       Request: POST. Call Type: Inbound. Content-Type: application/json. My Numbers: your numbers.
+       Date Time Format: Default. Time Zone: IST.
+    3. Under Headers, add the key Authorization with this connection's webhook token as its value.
+    4. Paste this as the body, exactly:
+       {"call_id": "$call_id", "direction": "$direction", "call_status": "$call_status",
+        "caller_id_number": "$caller_id_number", "call_to_number": "$call_to_number",
+        "customer_number_with_prefix": "$customer_number_with_prefix",
+        "answered_agent_number": "$answered_agent_number", "start_stamp": "$start_stamp",
+        "end_stamp": "$end_stamp", "billsec": "$billsec", "recording_url": "$recording_url"}
+       Press Save.
+    5. For outgoing calls, add a second webhook the same way with Call Type: Outbound and the
+       Outbound Type you use (Click to Call, Call Broadcast or Dialer).
+    6. Here, enter your Smartflo numbers. Each telecaller's work number in Ringtrail should be the
+       number Smartflo rings for them; for anyone else, add them under More options › Agents.
+    7. Call one of your Smartflo numbers and hang up: the call shows in Ringtrail within a minute.
+       If it doesn't, Smartflo's Webhook Logs show what was sent and the answer it got.

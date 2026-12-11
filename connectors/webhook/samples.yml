@@ -1,0 +1,52 @@
+- name: one lead, unsigned (allowed until "Only signed messages" is on)
+  method: POST
+  content_type: application/json
+  body: '{"id": "site-77", "name": "Asha Menon", "phone": "98765 43210", "city": "Kochi", "message": "Call after 6", "budget": "60L"}'
+  settings: {extra_fields: "budget=Budget"}
+  want:
+    lead: {external_id: site-77, name: Asha Menon, phone: "98765 43210", city: Kochi, message: Call after 6,
+           answers: [{label: Budget, value: 60L}]}
+- name: unsigned once signatures are required
+  method: POST
+  content_type: application/json
+  body: '{"id": "site-78", "phone": "9876543210"}'
+  settings: {require_signature: "true", signing_secret: s3cret}
+  want: {refused: 401}
+- name: signed right
+  method: POST
+  content_type: application/json
+  body: '{"id": "site-79", "phone": "9876543211"}'
+  settings: {require_signature: "true", signing_secret: s3cret}
+  sign: {secret: s3cret}
+  want:
+    lead: {external_id: site-79, phone: "9876543211"}
+- name: a wrong signature is refused even when not required
+  method: POST
+  content_type: application/json
+  body: '{"id": "site-80", "phone": "9876543212"}'
+  settings: {signing_secret: s3cret}
+  sign: {secret: not-the-secret}
+  want: {refused: 401}
+- name: an old signed time is refused
+  method: POST
+  content_type: application/json
+  body: '{"id": "site-81", "phone": "9876543213"}'
+  settings: {signing_secret: s3cret}
+  sign: {secret: s3cret, age: 10m}
+  want: {refused: 401}
+- name: several leads at once
+  method: POST
+  content_type: application/json
+  body: '{"leads": [{"id": "a", "phone": "9876543214"}, {"id": "b", "email": "B@Example.com"}, {"id": "c"}]}'
+  want:
+    leads:
+      - {external_id: a, phone: "9876543214"}
+      - {external_id: b, email: b@example.com}
+    ignored: no phone number or email
+- name: only from the customer's own addresses
+  method: POST
+  content_type: application/json
+  body: '{"id": "x", "phone": "9876543215"}'
+  settings: {allowed_ips: "203.0.113.0/24"}
+  ip: 198.51.100.7
+  want: {refused: 403}

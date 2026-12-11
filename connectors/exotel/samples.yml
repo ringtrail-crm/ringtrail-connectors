@@ -1,0 +1,55 @@
+# Exotel's documented Passthru and Call Details shapes, with made-up numbers.
+- name: an incoming call answered by an agent (Passthru, GET)
+  method: GET
+  query: "CallSid=0f3c9a1b2c3d4e5f6a7b8c9d0e1f2a3b&CallFrom=09876543210&CallTo=08012345678&CallStatus=completed&Direction=incoming&Created=Thu%2C+10+Dec+2026+11%3A42%3A05&DialCallDuration=48&StartTime=2026-12-10+11%3A42%3A05&EndTime=1970-01-01+05%3A30%3A00&CallType=completed&DialWhomNumber=09812345670&From=09876543210&To=08012345678&CurrentTime=2026-12-10+11%3A43%3A10&DialCallStatus=completed&OutgoingPhoneNumber=08012345678&digits=%221%22&RecordingUrl=https%3A%2F%2Fs3-ap-southeast-1.amazonaws.com%2Fexotelrecordings%2Ffakeaccount1%2F0f3c9a1b2c3d4e5f6a7b8c9d0e1f2a3b.mp3&Legs[0][CauseCode]=NORMAL_CLEARING&Legs[0][OnCallDuration]=41&Legs[0][Number]=09812345670"
+  settings: {sid: fakeaccount1, api_key: k, api_token: t}
+  want:
+    call:
+      external_id: 0f3c9a1b2c3d4e5f6a7b8c9d0e1f2a3b
+      customer: "09876543210"
+      virtual_number: "08012345678"
+      agent: "09812345670"
+      direction: inbound
+      started_at: "2026-12-10T06:12:05Z"
+      talk_s: 48
+      status: answered
+      recording: https://s3-ap-southeast-1.amazonaws.com/exotelrecordings/fakeaccount1/0f3c9a1b2c3d4e5f6a7b8c9d0e1f2a3b.mp3
+- name: a missed incoming call (nobody picked up)
+  method: GET
+  query: "CallSid=aa11&CallFrom=09876543211&CallTo=08012345678&Direction=incoming&StartTime=2026-12-10+12%3A00%3A00&CallType=client-hangup&DialCallStatus=no-answer&DialCallDuration=0&DialWhomNumber=09812345670"
+  want:
+    call: {external_id: aa11, customer: "09876543211", status: missed, talk_s: 0, direction: inbound}
+- name: a voicemail
+  method: GET
+  query: "CallSid=aa12&CallFrom=09876543212&CallTo=08012345678&Direction=incoming&StartTime=2026-12-10+12%3A05%3A00&CallType=voicemail&RecordingUrl=https%3A%2F%2Fs3-ap-southeast-1.amazonaws.com%2Fexotelrecordings%2Ff%2Faa12.mp3"
+  want:
+    call: {external_id: aa12, status: voicemail}
+- name: a status callback (POST form) for an outgoing call
+  method: POST
+  content_type: application/x-www-form-urlencoded
+  body: "CallSid=bb21&Status=busy&From=09812345670&To=09123456780&Direction=outbound-dial&DateCreated=2026-12-10+10%3A05%3A11&RecordingUrl="
+  want:
+    call: {external_id: bb21, customer: "09123456780", direction: outbound, status: busy, started_at: "2026-12-10T04:35:11Z"}
+- name: no call id
+  method: GET
+  query: "CallFrom=09876543210&StartTime=2026-12-10+12%3A00%3A00"
+  want: {ignored: no call id}
+- name: the call list (catch-up), one answered call
+  catch_up: true
+  body: |
+    {"Sid": "0f3c9a1b2c3d4e5f6a7b8c9d0e1f2a3b", "ParentCallSid": null, "DateCreated": "2026-12-10 11:42:05",
+     "AccountSid": "fakeaccount1", "To": "08012345678", "From": "09876543210", "PhoneNumberSid": "08012345678",
+     "Status": "completed", "StartTime": "2026-12-10 11:42:05", "EndTime": "2026-12-10 11:43:15", "Duration": "70",
+     "Direction": "inbound", "AnsweredBy": null,
+     "RecordingUrl": "https://s3-ap-southeast-1.amazonaws.com/exotelrecordings/fakeaccount1/0f3c9a1b2c3d4e5f6a7b8c9d0e1f2a3b.mp3"}
+  want:
+    call: {external_id: 0f3c9a1b2c3d4e5f6a7b8c9d0e1f2a3b, customer: "09876543210", virtual_number: "08012345678",
+           status: answered, talk_s: 70, ended_at: "2026-12-10T06:13:15Z"}
+- name: the call list, a missed outgoing call
+  catch_up: true
+  body: '{"Sid": "9a8b", "To": "09123456780", "From": "09812345670", "Status": "no-answer", "StartTime": "2026-12-10 10:05:11", "Duration": "41", "Direction": "outbound-api", "RecordingUrl": null}'
+  want:
+    call: {external_id: 9a8b, customer: "09123456780", direction: outbound, status: missed, talk_s: 0}
+- name: a PUT isn't taken
+  method: PUT
+  want: {refused: 405}

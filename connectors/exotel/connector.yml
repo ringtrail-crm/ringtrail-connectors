@@ -1,0 +1,102 @@
+# Exotel: every call through the customer's Exotel numbers, as a Ringtrail call with its
+# recording. A Passthru applet at the end of the call flow sends each call (a GET with the call's
+# details); the Call Details API catches up every 30 minutes on anything missed.
+# Fields as in Exotel's docs (docs.exotel.com: Passthru applet; developer.exotel.com: Call
+# details). Exotel doesn't sign Passthru requests and publishes no addresses for it: the
+# connection's secret address is the check, and the customer may add their own allowed ranges.
+# Passthru's EndTime is a constant (1970), so it isn't read. Numbers come 0-prefixed (09876…).
+id: exotel
+version: 1.0.0
+engine: {min: 1, target: 1}
+name: Exotel
+kind: calls
+setup: self
+plans: [team, business]   # phone systems: Team and Business (docs/connectors.md, Plans)
+scopes: [calls.create]
+settings:
+  - {key: sid, label: "Account SID", type: text, required: true, pattern: "^[A-Za-z0-9_-]{2,64}$",
+     help: "Exotel › Settings › API Settings"}
+  - {key: api_key, label: "API key", type: secret, required: true}
+  - {key: api_token, label: "API token", type: secret, required: true}
+  - {key: api_host, label: "Account region", type: choice, options: [api.in.exotel.com, api.exotel.com],
+     default: api.in.exotel.com, help: "api.in.exotel.com for accounts in Mumbai, api.exotel.com for Singapore"}
+  - {key: numbers, label: "Your Exotel numbers", type: phones, max: 50,
+     help: "So a call the phone app also logs (from one of these numbers) isn't counted twice"}
+  - {key: agents, label: "Agents", type: user_map, advanced: true,
+     help: "Only agents whose Exotel number isn't their work number in Ringtrail: their number = the person"}
+  - {key: allowed_ips, label: "Only from these addresses", type: ip_ranges, advanced: true,
+     help: "Exotel's addresses, if their support gives you the list"}
+check:
+  get: "https://{api_host}/v1/Accounts/{sid}.json"
+  expect: 200
+  show: Account.FriendlyName
+inbound:
+  methods: [GET, POST]       # Passthru: GET; status callbacks: a POST form
+  format: form
+  ips: {setting: allowed_ips}
+  reply: {status: 200, body: "OK"}
+outbound:
+  hosts:
+    - api.in.exotel.com
+    - api.exotel.com
+    - "*.exotel.com"
+    - s3-ap-southeast-1.amazonaws.com/exotelrecordings/
+  auth:
+    # Recordings are private since October 2024: the API key and token, sent only to Exotel's own hosts.
+    - {hosts: [api.in.exotel.com, api.exotel.com, "*.exotel.com"], basic: {user: "{api_key}", pass: "{api_token}"}}
+map:
+  external_id: CallSid
+  customer:
+    cases:
+      - {when: {field: Direction, matches: "(?i)^out"}, from: [CallTo, To]}
+    from: [CallFrom, From]
+  virtual_number:
+    cases:
+      - {when: {field: Direction, matches: "(?i)^in"}, from: [CallTo, To]}
+  agent: DialWhomNumber
+  direction: Direction
+  started_at: {from: [StartTime, DateCreated], layout: "2006-01-02 15:04:05", zone: Asia/Kolkata}
+  talk_s: [DialCallDuration, ConversationDuration]
+  status:
+    cases:
+      - {when: {field: CallType, equals: voicemail}, value: voicemail}
+    from: [DialCallStatus, Status]
+    values: {completed: answered, no-answer: missed, busy: busy, failed: failed, canceled: missed, voicemail: voicemail}
+    default: missed
+  recording: RecordingUrl
+catch_up:
+  every: 30m
+  get: "https://{api_host}/v1/Accounts/{sid}/Calls.json?DateCreated=gte:{since}%3Blte:{until}&PageSize=100&SortBy=DateCreated:asc"
+  since_layout: "2006-01-02 15:04:05"
+  zone: Asia/Kolkata
+  items: Calls
+  map:
+    external_id: Sid
+    customer:
+      cases:
+        - {when: {field: Direction, matches: "(?i)^out"}, from: To}
+      from: From
+    virtual_number:
+      cases:
+        - {when: {field: Direction, matches: "(?i)^in"}, from: To}
+    direction: Direction
+    started_at: {from: [StartTime, DateCreated], layout: "2006-01-02 15:04:05", zone: Asia/Kolkata}
+    ended_at: {from: EndTime, layout: "2006-01-02 15:04:05", zone: Asia/Kolkata}
+    talk_s: Duration
+    status:
+      from: Status
+      values: {completed: answered, no-answer: missed, busy: busy, failed: failed, canceled: missed}
+      default: missed
+    recording: RecordingUrl
+limits: {arrivals_per_min: 300, message_kb: 32, recording_mb: 100, requests_per_min: 60, poll_every: 15m}
+budgets: {calls.create: 5000}
+ceilings: {calls.create: 20000, arrivals_per_min: 1200}
+copy:
+  summary: "Every call on your Exotel numbers in Ringtrail, with its recording, summary and follow-ups."
+  steps: |
+    1. In Exotel, open each call flow (App Bazaar) and add a Passthru applet after the Connect applet.
+       Paste this connection's address as its URL and tick "Make Passthru Async".
+    2. Here, enter your Account SID, API key and API token (Exotel › Settings › API Settings), your
+       account's region, and your Exotel numbers. Test connection checks the keys.
+    3. Each telecaller's work number in Ringtrail should be the number Exotel dials for them; for anyone
+       else, add them under More options › Agents.

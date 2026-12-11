@@ -1,0 +1,10 @@
+# The developer key list: who may sign connectors here, as the name their connectors' cards show,
+# with the public keys registered to them. We add a maker once we've checked who they are
+# (README.md, "Become a maker"); Ringtrail's review refuses a maker's name signed with any other key.
+# Ringtrail's own connectors are signed with its own key and aren't listed.
+#
+#   - name: Acme Telecom          # exactly as it should show on cards
+#     github: acme-dev            # the account that opens their pull requests
+#     keys: [<public key>]        # from ringtrail-connect keygen; more than one is fine
+#     added: 2026-12-12           # when we checked who they are
+makers: []

@@ -1,0 +1,160 @@
+# MyOperator's documented Webhook v2 shapes (API reference, Webhooks › Calls: call.end, call.summary,
+# call.initiated), with made-up numbers, company id and recording name. X-API-Key can't be set in a
+# sample yet, so the map is tested with catch_up: true and the key by its refusal.
+- name: an incoming call answered by an agent (call.end, the map only)
+  catch_up: true
+  body: |
+    {"company_id": "fakecompany00001", "event_id": "event-end-incoming-1", "event_type": "call.end",
+     "event_sequence": 3001, "event_version": "1", "timestamp": "2025-12-23T12:21:48.962Z", "channel": "call",
+     "direction": "incoming", "session_id": "s4.1766492465.1359", "system_identifier": "+918012345678",
+     "customer_identifier": "+919876543210",
+     "payload": {"id": "s4.1766492465.1359", "did": "+918012345678", "direction": "incoming",
+      "customer_number": "+919876543210", "status": "bridged", "started_at": "2025-12-23T12:21:05.779Z",
+      "ended_at": "2025-12-23T12:21:48.962Z", "category": "incoming", "duration": 43,
+      "recording_filename": "fake-recording-name-not-real-v2.mp3", "billable": true, "ref_id": "", "client_ref_id": "",
+      "obd_campaign": null,
+      "hangup": {"cause": "Normal Clearing", "cause_code": "16", "initiated_by": "s4.1766492465.1360"},
+      "legs": [
+       {"leg_index": 1, "uid": "s4.1766492465.1359", "type": "customer", "phone_number": "+919876543210",
+        "pickup_device": "phone", "result": "connected", "started_at": "2025-12-23T12:21:05.779Z",
+        "ended_at": "2025-12-23T12:21:48.962Z", "answered_at": null, "dept_id": "", "dial_status": "",
+        "ring_duration": null, "talk_duration": 43},
+       {"leg_index": 2, "uid": "s4.1766492465.1360", "type": "agent", "phone_number": "+919812345670",
+        "dial_status": "ANSWER", "result": "answered", "pickup_device": "phone", "dept_id": "dept123",
+        "started_at": "2025-12-23T12:21:31.978Z", "answered_at": "2025-12-23T12:21:41.822Z",
+        "ended_at": "2025-12-23T12:21:48.183Z", "talk_duration": 6, "ring_duration": 9}]}}
+  want:
+    call:
+      external_id: s4.1766492465.1359
+      customer: "+919876543210"
+      virtual_number: "+918012345678"
+      agent: "+919812345670"
+      direction: inbound
+      started_at: "2025-12-23T12:21:05.779Z"
+      ended_at: "2025-12-23T12:21:48.962Z"
+      talk_s: 6
+      status: answered
+- name: a one-way outgoing call (call.end, the map only)
+  catch_up: true
+  body: |
+    {"company_id": "fakecompany00001", "event_id": "event-end-oneway-1", "event_type": "call.end",
+     "event_sequence": 3002, "event_version": "1", "timestamp": "2025-11-28T13:16:01.989Z", "channel": "call",
+     "direction": "outgoing", "session_id": "session.oneway.1", "system_identifier": "+918012345678",
+     "customer_identifier": "+919123456780",
+     "payload": {"id": "s4.1764335745.526", "did": "+918012345678", "customer_number": "+919123456780",
+      "category": "oneway", "direction": "outgoing", "status": "bridged", "started_at": "2025-11-28T13:15:45.430Z",
+      "ended_at": "2025-11-28T13:16:01.989Z", "duration": 16, "billable": true, "ref_id": "", "client_ref_id": "",
+      "obd_campaign": null, "recording_filename": "fake-recording-name-not-real-2-v2.mp3",
+      "hangup": {"cause": "Normal Clearing", "cause_code": "16", "initiated_by": "s4.1764335745.526"},
+      "legs": [
+       {"leg_index": 1, "uid": "s4.1764335745.526", "type": "agent", "phone_number": "+919812345671",
+        "dial_status": "", "result": "connected", "pickup_device": "phone", "dept_id": "",
+        "started_at": "2025-11-28T13:15:45.430Z", "answered_at": null, "ended_at": "2025-11-28T13:16:01.989Z",
+        "talk_duration": 16, "ring_duration": null},
+       {"leg_index": 2, "uid": "s4.1764335745.527", "type": "customer", "phone_number": "+919123456780",
+        "dial_status": "ANSWER", "result": "answered", "pickup_device": "phone", "dept_id": "",
+        "started_at": "2025-11-28T13:15:46.555Z", "answered_at": "2025-11-28T13:15:52.907Z",
+        "ended_at": "2025-11-28T13:16:00.682Z", "talk_duration": 7, "ring_duration": 6}]}}
+  want:
+    call:
+      external_id: s4.1764335745.526
+      customer: "+919123456780"
+      virtual_number: "+918012345678"
+      agent: "+919812345671"
+      direction: outbound
+      started_at: "2025-11-28T13:15:45.43Z"
+      ended_at: "2025-11-28T13:16:01.989Z"
+      talk_s: 7
+      status: answered
+- name: an automated (OBD IVR) call no agent took is missed (call.end, the map only)
+  catch_up: true
+  body: |
+    {"company_id": "fakecompany00001", "event_id": "event-end-obd-ivr-1", "event_type": "call.end",
+     "event_sequence": 3005, "event_version": "1", "timestamp": "2026-01-23T08:12:51.560Z", "channel": "call",
+     "direction": "outgoing", "session_id": "session.obd.ivr.1", "system_identifier": "+918012345679",
+     "customer_identifier": "+919123456781",
+     "payload": {"id": "s4.1769155942.259", "did": "+918012345679", "customer_number": "+919123456781",
+      "category": "outgoing", "direction": "outgoing", "status": "missed", "started_at": "2026-01-23T08:12:22.450Z",
+      "ended_at": "2026-01-23T08:12:51.560Z", "duration": 29, "billable": true,
+      "ref_id": "00000000-fake-ref0-0000-000000000001", "client_ref_id": "",
+      "obd_campaign": {"id": "fakecampaign0001", "job_id": ""}, "recording_filename": "",
+      "hangup": {"cause": "Normal Clearing", "cause_code": "16", "initiated_by": "s4.1769155942.259"},
+      "legs": [
+       {"leg_index": 1, "uid": "s4.1769155942.259", "type": "customer", "phone_number": "+919123456781",
+        "dial_status": "ANSWER", "result": "answered", "pickup_device": "phone", "dept_id": "",
+        "started_at": "2026-01-23T08:12:22.451Z", "answered_at": "2026-01-23T08:12:34.215Z",
+        "ended_at": "2026-01-23T08:12:51.110Z", "talk_duration": 16, "ring_duration": 11}]}}
+  want:
+    call:
+      external_id: s4.1769155942.259
+      customer: "+919123456781"
+      virtual_number: "+918012345679"
+      agent: null
+      direction: outbound
+      started_at: "2026-01-23T08:12:22.45Z"
+      talk_s: 0
+      status: missed
+- name: a voicemail (built from the incoming call.end example; the docs show none)
+  catch_up: true
+  body: |
+    {"event_id": "event-end-voicemail-1", "event_type": "call.end", "channel": "call", "direction": "incoming",
+     "session_id": "s4.1766492500.1400", "system_identifier": "+918012345678", "customer_identifier": "+919876543211",
+     "payload": {"id": "s4.1766492500.1400", "did": "+918012345678", "direction": "incoming",
+      "customer_number": "+919876543211", "status": "voicemail", "started_at": "2025-12-23T13:00:00.000Z",
+      "ended_at": "2025-12-23T13:00:40.000Z", "category": "incoming", "duration": 40,
+      "recording_filename": "fake-voicemail-name-not-real-v2.mp3",
+      "legs": [
+       {"leg_index": 1, "uid": "s4.1766492500.1400", "type": "customer", "phone_number": "+919876543211",
+        "pickup_device": "phone", "result": "connected", "started_at": "2025-12-23T13:00:00.000Z",
+        "ended_at": "2025-12-23T13:00:40.000Z", "answered_at": null, "dept_id": "", "dial_status": "",
+        "ring_duration": null, "talk_duration": 40}]}}
+  want:
+    call: {external_id: s4.1766492500.1400, customer: "+919876543211", status: voicemail, talk_s: 0, direction: inbound}
+- name: call.summary is ignored (only Call Ended makes a call)
+  catch_up: true
+  body: |
+    {"company_id": "fakecompany00001", "event_id": "event-summary-oneway-1", "event_type": "call.summary",
+     "event_sequence": 1, "event_version": "1", "timestamp": "2026-04-09T12:05:56.337709015Z", "channel": "call",
+     "direction": "outgoing", "session_id": "15.1775736313.2516", "system_identifier": "",
+     "customer_identifier": "+919123456782",
+     "payload": {"id": "15.1775736313.2516", "direction": "outgoing", "customer_number": "+919123456782",
+      "status": "bridged", "started_at": "2026-04-09T12:05:14+00:00", "ended_at": "2026-04-09T12:05:51+00:00",
+      "category": "oneway", "location": "DL, IN", "duration": 37,
+      "recording_filename": "fake-recording-name-not-real-3-v2.mp3", "ref_id": "", "client_ref_id": "",
+      "obd_campaign": null,
+      "legs": [
+       {"leg_index": 1, "agent": {"uuid": "fakeagent0000001", "name": "Test Agent One", "email": "agent.one@example.com",
+         "contact": "+919812345672", "extension": "10"}, "dial_status": "", "result": "connected", "department": null,
+        "started_at": "2026-04-09T12:05:14+00:00", "ended_at": "2026-04-09T12:05:51+00:00", "talk_duration": 37,
+        "phone_number": "+919812345672", "type": "agent", "pickup_device": "phone", "answered_at": null,
+        "ring_duration": null},
+       {"leg_index": 2, "agent": null, "dial_status": "ANSWER", "result": "answered", "department": null,
+        "started_at": "2026-04-09T12:05:16+00:00", "ended_at": "2026-04-09T12:05:50+00:00", "talk_duration": 20,
+        "phone_number": "+919123456782", "type": "customer", "pickup_device": "phone",
+        "answered_at": "2026-04-09T12:05:30+00:00", "ring_duration": 14}],
+      "billable": true, "comments": []}}
+  want: {ignored: "ignored: event_type"}
+- name: call.initiated is ignored
+  catch_up: true
+  body: |
+    {"company_id": "fakecompany00001", "event_id": "event-initiated-1", "event_type": "call.initiated",
+     "event_sequence": 1922, "event_version": "1", "timestamp": "2026-04-07T10:03:23.895577463Z", "channel": "call",
+     "direction": "incoming", "session_id": "sess.1775556203.2115", "system_identifier": "+918012345678",
+     "customer_identifier": "+919876543212", "payload": {"started_at": "2026-04-07T10:03:23.738Z"}}
+  want: {ignored: "ignored: event_type"}
+- name: a push without the X-API-Key header is refused
+  method: POST
+  content_type: application/json
+  settings: {webhook_key: test-webhook-key-not-real}
+  body: '{"event_id": "event-end-x", "event_type": "call.end", "channel": "call", "direction": "incoming", "payload": {"id": "s4.1766492465.1361", "customer_number": "+919876543213", "status": "missed", "started_at": "2025-12-23T12:30:00.000Z"}}'
+  want: {refused: 401}
+- name: a GET isn't taken
+  method: GET
+  want: {refused: 405}
+- name: only from the customer's own addresses
+  method: POST
+  content_type: application/json
+  settings: {webhook_key: test-webhook-key-not-real, allowed_ips: "203.0.113.0/24"}
+  body: '{"event_id": "event-end-y", "event_type": "call.end", "payload": {"id": "s4.1766492465.1362"}}'
+  ip: 198.51.100.7
+  want: {refused: 403}

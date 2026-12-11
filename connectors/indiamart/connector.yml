@@ -1,0 +1,60 @@
+# IndiaMART: enquiries from the seller's Lead Manager, pushed the moment they come (Push API),
+# and caught up from the CRM listing (Pull API) when the seller adds their CRM key.
+# Fields as in IndiaMART's help pages (Push: "Integration of IndiaMART's Lead Manager CRM Push
+# API with third-party CRMs"; Pull: "LMS CRM Integration V2"). IndiaMART doesn't sign its pushes
+# and publishes no addresses: the connection's secret address is the check.
+id: indiamart
+version: 1.0.0
+engine: {min: 1, target: 1}
+name: IndiaMART
+kind: leads
+setup: self
+scopes: [leads.create]
+lead_source: Portal
+settings:
+  - key: crm_key
+    label: "CRM key (optional, to catch up)"
+    type: secret
+    advanced: true
+    help: "Lead Manager › CRM API. With it, Ringtrail also fetches every 15 minutes anything a push missed. Unused for 7 days, IndiaMART expires the key."
+inbound:
+  methods: [POST]
+  format: json
+  items: RESPONSE            # the push has one enquiry here; the listing a list
+  reply: {status: 200, body: "OK"}
+outbound:
+  hosts: [mapi.indiamart.com]
+  auth:
+    - {hosts: [mapi.indiamart.com], query: {glusr_crm_key: "{crm_key}"}}
+map:
+  external_id: UNIQUE_QUERY_ID
+  name: SENDER_NAME
+  phone: [SENDER_MOBILE, SENDER_MOBILE_ALT, SENDER_PHONE, SENDER_PHONE_ALT]
+  email: [SENDER_EMAIL, SENDER_EMAIL_ALT]
+  city: SENDER_CITY
+  message: {join: [SUBJECT, QUERY_MESSAGE], sep: "\n"}
+  submitted_at: {from: QUERY_TIME, zone: Asia/Kolkata}
+extras:
+  - {label: Product, from: QUERY_PRODUCT_NAME}
+  - {label: Category, from: QUERY_MCAT_NAME}
+  - {label: Company, from: SENDER_COMPANY}
+  - {label: Address, from: SENDER_ADDRESS}
+  - {label: State, from: SENDER_STATE}
+  - {label: Pincode, from: SENDER_PINCODE}
+catch_up:
+  every: 15m                 # IndiaMART allows one listing call every 5 minutes
+  get: "https://mapi.indiamart.com/wservce/crm/crmListing/v2/?start_time={since}&end_time={until}"
+  since_layout: "02-Jan-200615:04:05"
+  zone: Asia/Kolkata
+  items: RESPONSE
+limits: {arrivals_per_min: 120, message_kb: 64, requests_per_min: 4, poll_every: 15m}
+budgets: {leads.create: 2000}
+ceilings: {leads.create: 10000, arrivals_per_min: 600}
+copy:
+  summary: "Every IndiaMART enquiry in Ringtrail as a lead, the moment it comes, for your telecallers in turn."
+  steps: |
+    1. In IndiaMART's Seller Panel, open Lead Manager, then ⋮ › Import/Export Leads › Push API.
+    2. Choose "Other", name it Ringtrail, paste this connection's address as the Webhook Listener URL,
+       and confirm with the code IndiaMART sends to your mobile. (Push API needs a paid IndiaMART plan.)
+    3. Optional: under More options, paste your CRM key from Lead Manager › CRM API, so Ringtrail
+       also catches up on anything a push missed.

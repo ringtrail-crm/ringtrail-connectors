@@ -1,0 +1,34 @@
+# Samples: messages shaped exactly as the service's documentation shows them, with made-up names,
+# numbers and ids (never a real person's), and what each must give. At least 3. CI runs them, and so
+# does every Ringtrail server before it installs the connector.
+- name: an enquiry
+  method: POST
+  query: "key=s3cret"
+  content_type: application/json
+  body: |
+    {"type": "enquiry", "lead": {"id": "EL-1001", "name": "Ravi Kumar", "mobile": "98765 43210",
+     "email": "Ravi@Example.com", "city": "Pune", "message": "Is the 2BHK still free?", "project": "Green Acres",
+     "created_at": "2026-12-10 11:42:05"}}
+  settings: {webhook_key: s3cret}
+  want:
+    lead: {external_id: EL-1001, name: Ravi Kumar, phone: "98765 43210", email: ravi@example.com, city: Pune,
+           message: "Is the 2BHK still free?", submitted_at: "2026-12-10T06:12:05Z",
+           answers: [{label: Project, value: Green Acres}]}
+- name: the test button's message is no lead
+  method: POST
+  query: "key=s3cret"
+  content_type: application/json
+  body: '{"type": "test", "lead": {"id": "EL-TEST", "mobile": "9876543210"}}'
+  settings: {webhook_key: s3cret}
+  want: {ignored: "ignored: type"}
+- name: without the key, refused
+  method: POST
+  content_type: application/json
+  body: '{"type": "enquiry", "lead": {"id": "EL-1002", "mobile": "9876543211"}}'
+  settings: {webhook_key: s3cret}
+  want: {refused: 401}
+- name: a GET isn't taken
+  method: GET
+  query: "key=s3cret"
+  settings: {webhook_key: s3cret}
+  want: {refused: 405}

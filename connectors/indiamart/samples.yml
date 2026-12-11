@@ -1,0 +1,55 @@
+# IndiaMART's documented push and listing shapes, with made-up people and numbers.
+- name: a direct enquiry, pushed
+  method: POST
+  content_type: application/json
+  body: |
+    {"CODE": 200, "STATUS": "SUCCESS", "RESPONSE": {
+      "UNIQUE_QUERY_ID": "900000001", "QUERY_TYPE": "W", "QUERY_TIME": "2026-12-10 11:17:14",
+      "SENDER_NAME": "Test Buyer Kumar", "SENDER_MOBILE": "+91-9876543210", "SENDER_EMAIL": "Test.Buyer@example.com",
+      "SUBJECT": "Requirement for Steel Water Bottle", "SENDER_COMPANY": "Example Traders Pvt Ltd",
+      "SENDER_ADDRESS": "12 Test Road, Pune, Maharashtra", "SENDER_CITY": "Pune", "SENDER_STATE": "Maharashtra",
+      "SENDER_PINCODE": "411001", "SENDER_COUNTRY_ISO": "IN", "SENDER_MOBILE_ALT": "+91-9876500000",
+      "SENDER_PHONE": "020-12345678", "SENDER_PHONE_ALT": "", "SENDER_EMAIL_ALT": "",
+      "QUERY_PRODUCT_NAME": "Steel Water Bottle", "QUERY_MESSAGE": "Need 500 pieces.\nKindly share price.",
+      "QUERY_MCAT_NAME": "Steel Bottles", "CALL_DURATION": "", "RECEIVER_MOBILE": ""}}
+  want:
+    lead:
+      external_id: "900000001"
+      name: Test Buyer Kumar
+      phone: "+91-9876543210"
+      email: test.buyer@example.com
+      city: Pune
+      message: "Requirement for Steel Water Bottle\nNeed 500 pieces.\nKindly share price."
+      submitted_at: "2026-12-10T05:47:14Z"
+      answers:
+        - {label: Product, value: Steel Water Bottle}
+        - {label: Category, value: Steel Bottles}
+        - {label: Company, value: Example Traders Pvt Ltd}
+        - {label: Address, value: "12 Test Road, Pune, Maharashtra"}
+        - {label: State, value: Maharashtra}
+        - {label: Pincode, value: "411001"}
+- name: a phone enquiry with only an email (no mobile)
+  method: POST
+  content_type: application/json
+  body: |
+    {"CODE": 200, "STATUS": "SUCCESS", "RESPONSE": {"UNIQUE_QUERY_ID": "900000002", "QUERY_TYPE": "P",
+      "QUERY_TIME": "2026-12-10 12:00:00", "SENDER_NAME": "IndiaMART Buyer", "SENDER_MOBILE": "",
+      "SENDER_EMAIL": "buyer2@example.com", "SENDER_COUNTRY_ISO": "IN", "CALL_DURATION": "35", "RECEIVER_MOBILE": "+91-9123456780"}}
+  want:
+    lead: {external_id: "900000002", name: IndiaMART Buyer, email: buyer2@example.com}
+- name: nothing to call or write to
+  method: POST
+  content_type: application/json
+  body: '{"CODE": 200, "STATUS": "SUCCESS", "RESPONSE": {"UNIQUE_QUERY_ID": "900000003", "QUERY_TYPE": "BIZ", "SENDER_NAME": "Someone"}}'
+  want: {ignored: no phone number or email}
+- name: a GET isn't taken
+  method: GET
+  query: "UNIQUE_QUERY_ID=1"
+  want: {refused: 405}
+- name: the listing (catch-up), one item
+  catch_up: true
+  body: |
+    {"UNIQUE_QUERY_ID": "900000004", "QUERY_TYPE": "B", "QUERY_TIME": "2026-12-10 13:00:00", "SENDER_NAME": "Listing Buyer",
+     "SENDER_MOBILE": "+91-9988776655", "SENDER_CITY": null, "QUERY_MESSAGE": "Bulk order"}
+  want:
+    lead: {external_id: "900000004", name: Listing Buyer, phone: "+91-9988776655", message: Bulk order}

@@ -1,0 +1,5 @@
+# Private keys never belong here: keep yours outside the repository.
+*.key
+*.pair
+*.pem
+.env

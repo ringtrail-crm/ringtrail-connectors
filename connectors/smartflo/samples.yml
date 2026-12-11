@@ -1,0 +1,59 @@
+# Smartflo's "Call hangup (Missed or Answered)" webhook, with the body from the setup steps filled in
+# the way Smartflo's docs describe each variable (docs/webhook; formats from the docs' own examples:
+# call_id 1628512094.7228905, start_stamp 2021-08-09 17:58:44, billsec 4; the recording address as in
+# reference/v1callrecords). Made-up numbers and a fake token. The Authorization header can't be set in
+# a sample yet, so the map is tested with catch_up: true and the token by its refusal.
+- name: an incoming call answered by an agent (the map only)
+  catch_up: true
+  body: '{"call_id": "1796883125.4821903", "direction": "inbound", "call_status": "Answered", "caller_id_number": "9876543210", "call_to_number": "918012345678", "customer_number_with_prefix": "919876543210", "answered_agent_number": "919812345670", "start_stamp": "2026-12-10 11:42:05", "end_stamp": "2026-12-10 11:43:15", "billsec": "48", "recording_url": "https://cloudphone.tatateleservices.com/file/recording?callId=1796883125.4821903&type=rec&token=test-recording-token-not-real"}'
+  want:
+    call:
+      external_id: "1796883125.4821903"
+      customer: "919876543210"
+      virtual_number: "918012345678"
+      agent: "919812345670"
+      direction: inbound
+      started_at: "2026-12-10T06:12:05Z"
+      ended_at: "2026-12-10T06:13:15Z"
+      talk_s: 48
+      status: answered
+      recording: https://cloudphone.tatateleservices.com/file/recording?callId=1796883125.4821903&type=rec&token=test-recording-token-not-real
+- name: a missed incoming call (nobody picked up)
+  catch_up: true
+  body: '{"call_id": "1796884302.4822117", "direction": "inbound", "call_status": "Missed", "caller_id_number": "9876543211", "call_to_number": "918012345678", "customer_number_with_prefix": "919876543211", "answered_agent_number": "", "start_stamp": "2026-12-10 12:01:42", "end_stamp": "2026-12-10 12:02:20", "billsec": "38", "recording_url": ""}'
+  want:
+    call: {external_id: "1796884302.4822117", customer: "919876543211", virtual_number: "918012345678",
+           direction: inbound, status: missed, talk_s: 0, started_at: "2026-12-10T06:31:42Z"}
+- name: an answered click-to-call (outgoing)
+  catch_up: true
+  body: '{"call_id": "1796886910.4823560", "direction": "click_to_call", "call_status": "Answered", "caller_id_number": "918012345678", "call_to_number": "9123456780", "customer_number_with_prefix": "919123456780", "answered_agent_number": "919812345670", "start_stamp": "2026-12-10 12:45:10", "end_stamp": "2026-12-10 12:47:02", "billsec": "95", "recording_url": "https://cloudphone.tatateleservices.com/file/recording?callId=1796886910.4823560&type=rec&token=test-recording-token-not-real"}'
+  want:
+    call: {external_id: "1796886910.4823560", customer: "919123456780", virtual_number: "918012345678",
+           agent: "919812345670", direction: outbound, status: answered, talk_s: 95,
+           started_at: "2026-12-10T07:15:10Z"}
+- name: a missed outgoing call without the prefixed number (the dialled number is the customer)
+  catch_up: true
+  body: '{"call_id": "1796887621.4823902", "direction": "outbound", "call_status": "Missed", "caller_id_number": "918012345678", "call_to_number": "9123456781", "customer_number_with_prefix": "", "answered_agent_number": "", "start_stamp": "2026-12-10 12:57:01", "end_stamp": "2026-12-10 12:57:31", "billsec": "0", "recording_url": ""}'
+  want:
+    call: {external_id: "1796887621.4823902", customer: "9123456781", virtual_number: "918012345678",
+           direction: outbound, status: missed, talk_s: 0}
+- name: times sent as Epoch/Unix Time
+  catch_up: true
+  body: '{"call_id": "1796887500.4824011", "direction": "inbound", "call_status": "Answered", "caller_id_number": "9876543212", "call_to_number": "918012345678", "customer_number_with_prefix": "919876543212", "answered_agent_number": "919812345671", "start_stamp": "1796887500", "end_stamp": "1796887562", "billsec": "52", "recording_url": ""}'
+  want:
+    call: {external_id: "1796887500.4824011", started_at: "2026-12-10T07:25:00Z", ended_at: "2026-12-10T07:26:02Z",
+           talk_s: 52, status: answered}
+- name: no call id
+  catch_up: true
+  body: '{"call_id": "", "direction": "inbound", "call_status": "Missed", "caller_id_number": "9876543213", "start_stamp": "2026-12-10 13:00:00"}'
+  want: {ignored: no call id}
+- name: a push without the webhook token is refused
+  method: POST
+  content_type: application/json
+  settings: {webhook_token: test-webhook-token-not-real}
+  body: '{"call_id": "1796883125.4821903", "direction": "inbound", "call_status": "Answered", "caller_id_number": "9876543210", "call_to_number": "918012345678", "start_stamp": "2026-12-10 11:42:05", "billsec": "48"}'
+  want: {refused: 401}
+- name: a GET isn't taken
+  method: GET
+  settings: {webhook_token: test-webhook-token-not-real}
+  want: {refused: 405}

@@ -1,0 +1,40 @@
+# The template: a leads connector for a made-up service, Example Leads. Copy this folder to
+# connectors/<id>/ (the id below), then change every line for your service, keeping to what its
+# public documentation says. Unknown keys are refused, never skipped: a typo can't quietly drop a check.
+id: example-leads            # lower-case letters, digits and -; the folder has the same name
+version: 1.0.0               # raise it with every change: 1.0.1 a fix, 1.1.0 something new, 2.0.0 a big change
+engine: {min: 1, target: 2}  # min: the level its keys need (ringtrail-connect test works it out);
+                             # target: the level you tested it with (one of the two newest)
+name: Example Leads          # as the card in Ringtrail shows it
+kind: leads                  # leads or calls (events: sends Ringtrail's events out)
+setup: self                  # self: the customer sets it up; portal: the service's support switches it on
+scopes: [leads.create]
+lead_source: Portal          # Portal, Web Site, Partner, Campaign or Other
+settings:                    # what the connect form asks for (types: README, "Settings")
+  - {key: webhook_key, label: "Webhook key", type: secret, generate: true,
+     help: "Made when you connect and shown once: add it to the address you paste into Example Leads."}
+inbound:                     # how messages come, and who may send them
+  methods: [POST]
+  format: json               # query, form, json or form_json
+  token: {query: key, value: "{webhook_key}"}   # the sender adds ?key=… to the connection's address
+  reply: {status: 200, body: "OK"}
+map:                         # each standard field, and where it is in the message
+  external_id: lead.id       # the service's own id for it: the same enquiry twice is one lead
+  name: lead.name
+  phone: [lead.mobile, lead.phone]   # a list: the first one filled in
+  email: lead.email
+  city: lead.city
+  message: lead.message
+  submitted_at: {from: lead.created_at, zone: Asia/Kolkata}   # a time without a zone is in this one
+extras:                      # lines on the lead for what has no field of its own
+  - {label: Project, from: lead.project}
+ignore:                      # messages that are never a lead
+  - {field: type, equals: test}   # the "send a test" button in Example Leads
+limits: {arrivals_per_min: 60, message_kb: 32}   # what it may use (the service's own caps are higher)
+budgets: {leads.create: 1000}                    # leads a day; an admin or Ringtrail can raise it
+copy:
+  summary: "Every Example Leads enquiry in Ringtrail as a lead, the moment it comes."
+  steps: |
+    1. In Example Leads, open Settings › Integrations › Webhooks and add one.
+    2. Paste this connection's address, add ?key= and the webhook key shown when you connected, and save.
+    3. Send a test from there; real enquiries then show here under Recent as they come.

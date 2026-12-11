@@ -1,0 +1,61 @@
+# Custom webhook: the customer's own system (a website backend, another CRM, a sheet's script)
+# sends leads in Ringtrail's own field names. The secret address always; a signature too when
+# they can sign (HMAC-SHA256 of "<timestamp>.<body>" with the connection's signing secret, hex,
+# in X-Ringtrail-Signature, and the Unix time in X-Ringtrail-Timestamp), required once the
+# admin turns "Only signed messages" on.
+id: webhook
+version: 1.0.0
+engine: {min: 1, target: 1}
+name: Custom webhook
+kind: leads
+setup: custom
+scopes: [leads.create]
+lead_source: Other
+settings:
+  - {key: signing_secret, label: "Signing secret", type: secret, generate: true,
+     help: "Made when you connect and shown once. Sign each message with it (see the setup steps)."}
+  - {key: require_signature, label: "Only signed messages", type: toggle, default: "false"}
+  - {key: extra_fields, label: "Extra fields", type: field_map, advanced: true,
+     help: "Your own fields to keep on the lead: your-field = the label it gets"}
+  - {key: allowed_ips, label: "Only from these addresses", type: ip_ranges, advanced: true}
+inbound:
+  methods: [POST]
+  format: json
+  items: leads               # one lead, or {"leads": [ … ]} for several
+  verify:
+    hmac: sha256
+    key: "{signing_secret}"
+    data: "{timestamp}.{body}"
+    header: X-Ringtrail-Signature
+    encoding: hex
+    timestamp_header: X-Ringtrail-Timestamp
+    window: 5m
+    required: "{require_signature}"
+  ips: {setting: allowed_ips}
+  reply: {status: 200, body: "{\"ok\":true}", content_type: application/json}
+map:
+  external_id: id
+  name: name
+  phone: phone
+  email: email
+  city: city
+  message: message
+  requirement: requirement
+  listing_ref: listing
+  campaign: campaign
+  agent: agent
+  submitted_at: submitted_at
+limits: {arrivals_per_min: 60, message_kb: 64}
+budgets: {leads.create: 1000}
+ceilings: {leads.create: 10000, arrivals_per_min: 600}
+copy:
+  summary: "Leads from your own website, app or another system, straight into Ringtrail."
+  steps: |
+    1. Send a POST with a JSON body to this connection's address:
+       {"id": "your id for it", "name": "Ravi Kumar", "phone": "+91 98765 43210", "email": "", "city": "Pune",
+        "message": "what they wrote", "requirement": "what they're looking for", "campaign": ""}
+       (phone or email is needed; send {"leads": [ … ]} for several at once).
+    2. To sign: HMAC-SHA256 of the Unix time, a dot and the exact body, with your signing secret, as hex
+       in X-Ringtrail-Signature, and the same Unix time in X-Ringtrail-Timestamp. Then turn on
+       "Only signed messages".
+    3. An answer of 200 means it is kept; anything else, send it again later.

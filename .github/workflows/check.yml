@@ -1,0 +1,34 @@
+# Check: what Ringtrail's review starts from, on every pull request and push (README.md, "What CI
+# checks"). Only on GitHub's own runners, as pull requests come from anyone; it holds no key or
+# secret, and reads nothing but this repository and the ringtrail-connect release tool.lock names.
+name: Check
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: check-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: ringtrail-connect, the release tool.lock names, checked against its checksum
+        run: |
+          tag=$(sed -n 's/^tag=//p' tool.lock) sum=$(sed -n 's/^sha256=//p' tool.lock)
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/ringtrail-connect" \
+            "https://github.com/ringtrail-crm/ringtrail-connectors/releases/download/$tag/ringtrail-connect-linux-amd64"
+          echo "$sum  $RUNNER_TEMP/ringtrail-connect" | sha256sum -c -
+          chmod +x "$RUNNER_TEMP/ringtrail-connect" && "$RUNNER_TEMP/ringtrail-connect" version
+      - name: Every connector, the template, the key list and each signed package
+        run: bash .github/check.sh "$RUNNER_TEMP/ringtrail-connect"
