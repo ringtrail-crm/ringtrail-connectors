@@ -7,7 +7,7 @@
 # Passthru's EndTime is a constant (1970), so it isn't read. Numbers come 0-prefixed (09876…).
 id: exotel
 version: 1.0.0
-engine: {min: 1, target: 1}
+engine: {min: 1, target: 2}
 name: Exotel
 kind: calls
 setup: self

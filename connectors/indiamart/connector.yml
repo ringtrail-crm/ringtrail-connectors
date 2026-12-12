@@ -5,7 +5,7 @@
 # and publishes no addresses: the connection's secret address is the check.
 id: indiamart
 version: 1.0.0
-engine: {min: 1, target: 1}
+engine: {min: 1, target: 2}
 name: IndiaMART
 kind: leads
 setup: self

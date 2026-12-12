@@ -5,7 +5,7 @@
 # admin turns "Only signed messages" on.
 id: webhook
 version: 1.0.0
-engine: {min: 1, target: 1}
+engine: {min: 1, target: 2}
 name: Custom webhook
 kind: leads
 setup: custom
