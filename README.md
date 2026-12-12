@@ -30,7 +30,8 @@ to learn from.
    checks that every address it reaches is one of its hosts, and checks your signature against
    `makers.yml` (see [What CI checks](#what-ci-checks)).
 3. **We review it**: what data it takes in, where it sends anything, how it treats secrets, and that it
-   follows the service's public documentation. Then we merge it.
+   follows the service's public documentation. Then Ringtrail Bot lands it on `main` as one commit, "From
+   pull request #N by <you>", and we close the pull request: every commit here is Ringtrail Bot's.
 4. **We sign and publish it.** Ringtrail's signature goes on the package and on the catalogue that
    Ringtrail servers fetch from `connectors.ringtrail.in`. A server installs only what Ringtrail has
    signed, and runs each connector's samples again before it does.
@@ -53,6 +54,7 @@ chmod +x ringtrail-connect-linux-amd64 && mv ringtrail-connect-linux-amd64 ringt
 | Command | What it does |
 |---|---|
 | `ringtrail-connect test <folder>` | Runs the samples and prints what each gives; then the engine level its keys need, what it reaches, and any warning or problem. The same check CI runs. |
+| `ringtrail-connect try <folder>` | Gives the connector an address on your computer for the service's real messages, and prints what each one gives. `--check` runs Test connection and `--catch-up` one catch-up, for real. From `tool-v3.0`; see [Try it with real messages](#try-it-with-real-messages). |
 | `ringtrail-connect keygen` | Makes your signing key: a private half (yours alone) and a public half (for `makers.yml`). |
 | `ringtrail-connect sign <folder> --key <file> --author "<name>" --out signed` | Packs the folder (the same bytes every time) and signs it: `signed/<id>-<version>.rtcs`. |
 | `ringtrail-connect check-signed <file.rtcs> --makers makers.yml --folder <folder>` | Checks your signature, your key for your name, and that it's the folder as it is now. |
@@ -74,6 +76,29 @@ ids**: never a real person's data, never real keys. Ringtrail's own connectors i
 patterns: a push with a catch-up (IndiaMART), calls with recordings (Exotel, Smartflo), a token in a header
 (MyOperator), a key the sender puts in every message that must never be kept (Ozonetel's `drop:`), events
 out (Webhook out).
+
+### Try it with real messages
+
+Samples prove what the documentation says. Before you submit, check it against what the service really
+sends (`tool-v3.0` and later):
+
+```sh
+./ringtrail-connect try connectors/acme-leads --secret webhook_key=@key.txt --save arrivals.yml
+```
+
+It prints an address on your computer (`http://127.0.0.1:8080/`, any path). Send it messages with `curl`,
+or point the service's webhook at a tunnel to that port. Each message goes through the same checks and map
+as on a Ringtrail server, and it prints what it gives: the lead or call, "ignored" and why, or
+"refused 401" and why. Nothing is kept, and nothing reaches a Ringtrail server. Ctrl-C stops it.
+
+- Settings as the connect form takes them: `--set key=value`, again for each one. Keys only from a file:
+  `--secret key=@file`, never on the command line, never printed.
+- `--check` runs Test connection and `--catch-up [--since 2h]` one catch-up, against the service's real
+  hosts with your own keys, under the same rules as a server.
+- `--save <file>` (outside the connector's folder) writes each message as a sample that passes `test`, its
+  keys already replaced by made-up ones. **Its names, numbers and ids are still real people's**: replace
+  them with made-up ones, and its `want` to match, before it goes in `samples.yml`. A signature or token
+  sent in a header can't be in a sample: `try` says when a message had one.
 
 ### The manifest
 
