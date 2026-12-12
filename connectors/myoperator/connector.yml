@@ -11,11 +11,14 @@
 # Only call.end is a call; every other documented event type is ignored (call.summary has no DID).
 # The agent is the last leg of type "agent" (its phone_number, as it came); talk time is the last
 # leg's talk_duration (payload.duration is the whole call, IVR and ringing included). Up to ten legs.
-# No recording: call.end carries only recording_filename; the link comes from a second request
-# (Call APIs › Get Recording Link), which engine level 1 can't make. No catch-up: Search Logs is a POST.
+# Recordings (version 1.1.0): call.end carries only recording_filename; the link comes from a second
+# request (Call APIs › Get Recording Link) to a host MyOperator doesn't name in advance, so this is a Go
+# connector: its code (connect/myoperator.go) asks for the link with the customer's API token, and
+# tells Test connection whether the token works. No catch-up: Search Logs is a POST.
 id: myoperator
-version: 1.0.0
-engine: {min: 1, target: 1}
+version: 1.1.0
+engine: {min: 1, target: 2}
+code: myoperator
 name: MyOperator
 kind: calls
 setup: self
@@ -24,6 +27,8 @@ scopes: [calls.create]
 settings:
   - {key: webhook_key, label: "Webhook API key", type: secret, generate: true,
      help: "Made when you connect and shown once. In MyOperator's webhook, choose Authentication › API Key › Header, key name X-API-Key, and paste it as the value."}
+  - {key: api_token, label: "MyOperator API token", type: secret,
+     help: "For call recordings: in MyOperator, Developer API › Calling API › Manage, copy the Authentication token. Without it, calls come in without their recordings."}
   - {key: numbers, label: "Your MyOperator numbers", type: phones, max: 50,
      help: "So a call the phone app also logs (from one of these numbers) isn't counted twice"}
   - {key: agents, label: "Agents", type: user_map, advanced: true,
@@ -36,6 +41,10 @@ inbound:
   token: {header: X-API-Key, value: "{webhook_key}"}
   ips: {setting: allowed_ips}
   reply: {status: 200, body: "OK"}
+outbound:
+  hosts: [developers.myoperator.co]   # Call APIs: Get Recording Link, Log Filters List (Test connection)
+  auth:
+    - {hosts: [developers.myoperator.co], query: {token: "{api_token}"}}
 map:
   external_id: payload.id
   customer: [payload.customer_number, customer_identifier]
@@ -69,23 +78,25 @@ map:
   status:
     from: payload.status
     values: {bridged: answered, missed: missed, voicemail: voicemail}
+  recording: payload.recording_filename   # a file name: the code asks MyOperator for its link
 ignore:
   - field: event_type
     in: [call.initiated, call.ivr_started, call.dial_begin, call.answered, call.ai_session_start,
          call.ai_session_end, call.summary, disposition, call.disposition, message.sent, message.received,
          message.delivered, message.read, message.failed, message.link_tracking, conversation.assign,
          conversation.close]
-limits: {arrivals_per_min: 300, message_kb: 64, recording_mb: 100}
+limits: {arrivals_per_min: 300, message_kb: 64, recording_mb: 100, requests_per_min: 60}
 budgets: {calls.create: 5000}
 ceilings: {calls.create: 20000, arrivals_per_min: 1200}
 copy:
-  summary: "Every call on your MyOperator numbers in Ringtrail as it ends: who called, who took it and for how long."
+  summary: "Every call on your MyOperator numbers in Ringtrail as it ends: who called, who took it, for how long, and its recording."
   steps: |
     1. Webhooks need MyOperator's API & Webhook access (on its SUV and Enterprise AI plans). If the
        APIs & Webhooks section says "Please contact support to use this feature", ask your MyOperator
        account manager to switch it on.
-    2. Here, enter your MyOperator numbers and connect. Copy this connection's address and the
-       Webhook API key, which is shown once.
+    2. Here, enter your MyOperator numbers. For recordings, also paste your MyOperator API token: in
+       MyOperator, Developer API › Calling API › Manage, copy the Authentication token. Connect, then
+       copy this connection's address and the Webhook API key, which is shown once.
     3. In MyOperator, open Admin Panel › APIs & Webhooks › Webhooks, the v2 tab, and press
        "+ Add Webhook". Paste this connection's address as the Webhook URL. Under Authentication choose
        API Key, then Header, with key name X-API-Key and the Webhook API key as its value. Don't add a
@@ -93,5 +104,6 @@ copy:
     4. Under Events, open Call events and tick only "Call Ended". Press "Save Webhook"; it shows as Active.
     5. Each telecaller's work number in Ringtrail should be their MyOperator contact number; for anyone
        else, add them under More options › Agents.
-    6. Make a short call to one of your MyOperator numbers. When it ends, it is listed under Recent
-       arrivals. Call recordings aren't brought in from MyOperator yet.
+    6. Press Test connection: it says whether MyOperator takes the API token. Then make a short call to
+       one of your MyOperator numbers. When it ends, it is listed under Recent arrivals, and its
+       recording follows within a few minutes.

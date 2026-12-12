@@ -34,6 +34,7 @@
       ended_at: "2025-12-23T12:21:48.962Z"
       talk_s: 6
       status: answered
+      recording: fake-recording-name-not-real-v2.mp3   # a file name: the code asks for its link
 - name: a one-way outgoing call (call.end, the map only)
   catch_up: true
   body: |

@@ -8,9 +8,13 @@
 # doesn't sign webhooks and publishes no addresses for them; it does send headers the customer adds
 # (Add Webhook › Headers), so the connection's token comes in Authorization, and the customer may add
 # their own allowed ranges. Numbers come as Smartflo writes them (918012345678, 9876543210).
+# Catch-up (version 1.1.0): Smartflo's API has no lasting key, only a login (email and password) that
+# gives an hour's token, so it's a Go connector: its code (connect/smartflo.go) signs in, renews the
+# token, and puts each call record in the webhook body's shape, so the one map reads both.
 id: smartflo
-version: 1.0.0
-engine: {min: 1, target: 1}
+version: 1.1.0
+engine: {min: 1, target: 2}
+code: smartflo
 name: Tata Tele Smartflo
 kind: calls
 setup: self
@@ -25,6 +29,10 @@ settings:
      help: "Only agents whose Smartflo number isn't their work number in Ringtrail: their number = the person"}
   - {key: allowed_ips, label: "Only from these addresses", type: ip_ranges, advanced: true,
      help: "Smartflo's addresses, if their support gives you the list"}
+  - {key: api_email, label: "Smartflo login email", type: text, advanced: true,
+     help: "With the password, Ringtrail also fetches every 30 minutes the calls the webhook missed. A login of its own is best (Smartflo's Users)."}
+  - {key: api_password, label: "Smartflo login password", type: secret, advanced: true,
+     help: "Smartflo asks for a new one every 90 days: enter it here when you change it. If Smartflo refuses it, Ringtrail stops trying until you do."}
 inbound:
   methods: [POST]
   format: json
@@ -38,6 +46,8 @@ outbound:
     # Recording links (reference/v1callrecords: https://cloudphone.tatateleservices.com/file/recording?callId=…&token=…).
     # The link carries its own token: no credentials are sent.
     - cloudphone.tatateleservices.com/file/
+    # Catch-up (its code): the login, its renewal and the call records (reference/v1callrecords).
+    - api-smartflo.tatateleservices.com/v1/
 map:
   external_id: call_id       # the same for every trigger of one call ($uuid changes per connection)
   customer:
@@ -60,7 +70,8 @@ map:
     from: call_status
     values: {answered: answered, missed: missed}
   recording: recording_url
-limits: {arrivals_per_min: 300, message_kb: 32, recording_mb: 100, requests_per_min: 60}
+catch_up: {every: 30m}   # its code fetches (connect/smartflo.go), when the login is given
+limits: {arrivals_per_min: 300, message_kb: 32, recording_mb: 100, requests_per_min: 60, poll_every: 15m}
 budgets: {calls.create: 5000}
 ceilings: {calls.create: 20000, arrivals_per_min: 1200}
 copy:
@@ -85,3 +96,6 @@ copy:
        number Smartflo rings for them; for anyone else, add them under More options › Agents.
     7. Call one of your Smartflo numbers and hang up: the call shows in Ringtrail within a minute.
        If it doesn't, Smartflo's Webhook Logs show what was sent and the answer it got.
+    8. Optional, so no call is lost when a send fails: under More options, enter a Smartflo login
+       (email and password) and press Test connection. Ringtrail then fetches every 30 minutes the
+       calls the webhook missed.
