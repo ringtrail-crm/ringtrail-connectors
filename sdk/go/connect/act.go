@@ -6,6 +6,8 @@ import (
 	"fmt"
 	"net/http"
 	"net/url"
+	"slices"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -32,6 +34,13 @@ type LaterError struct {
 
 func (e *LaterError) Error() string { return e.Why }
 
+// IsLater: err is Ringtrail's "not now" (night, or today's notifications or tasks used up): keep
+// what was to happen (Save) and do it then, or let it go.
+func IsLater(err error) bool {
+	var l *LaterError
+	return errors.As(err, &l)
+}
+
 // --- requests ---
 
 // Out is one request to a host the manifest lists.
@@ -42,6 +51,12 @@ type Out struct {
 	Body     []byte
 	MaxBytes int64 // of the answer; default 1 MB
 }
+
+// SecretRef is how a program sees a secret setting, "{{secret:<key>}}" (from server 0.1.77; before,
+// its value): put it where a request needs the value (its address, a header, its body) and the
+// connect service puts the value in, on the manifest's hosts only. A secret whose setting says
+// expose: program is seen as it is.
+func SecretRef(key string) string { return "{{secret:" + key + "}}" }
 
 // Resp is what came back.
 type Resp struct {
@@ -354,6 +369,41 @@ func (c *Ctx) Notify(n Notice) (*NoticeResult, error) {
 	var out NoticeResult
 	err := c.api(http.MethodPost, "/notify", n, &out)
 	return &out, err
+}
+
+// NotifyMax: the most people one notification may go to.
+const NotifyMax = 200
+
+// NotifyAll sends n to everyone the connection may tell (CanNotify: its audience), NotifyMax at a
+// time, in the same order every time (by id); with a Key, each batch is keyed <Key>.<its number>,
+// so a step tried again tells nobody twice. n.To is ignored. It needs users.read and notify.send.
+// sent: how many it reached now (none when each batch's key went before); a "not now" stops it
+// (IsLater), and the next try with the same Key goes on from the batch it stopped at.
+func (c *Ctx) NotifyAll(n Notice) (sent int, err error) {
+	team, err := c.Team()
+	if err != nil {
+		return 0, err
+	}
+	var ids []string
+	for _, p := range team {
+		if p.CanNotify {
+			ids = append(ids, p.ID)
+		}
+	}
+	slices.Sort(ids)
+	for i := 0; i < len(ids); i += NotifyMax {
+		b := n
+		b.To = To{People: ids[i:min(i+NotifyMax, len(ids))]}
+		if n.Key != "" {
+			b.Key = n.Key + "." + strconv.Itoa(i/NotifyMax)
+		}
+		r, err := c.Notify(b)
+		if err != nil {
+			return sent, err
+		}
+		sent += len(r.Sent)
+	}
+	return sent, nil
 }
 
 // TaskIn is a task for one person: To (a person's id) or the owner of OwnerOf (a lead's id).

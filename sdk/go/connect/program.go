@@ -32,12 +32,15 @@ type Program struct {
 	wmu sync.Mutex
 	w   *bufio.Writer
 
+	onStep func(c *Ctx, step string, took time.Duration, err error)
+
 	mu    sync.Mutex
 	next  int64
 	dones map[int64]chan *message // step id -> its answer
 	calls map[int64]*Ctx          // running step id -> the Ctx answering its blocks
 	done  chan struct{}
 	err   error // why it stopped
+	stuck bool  // it was killed for a step that didn't stop in time
 }
 
 // ProgramOptions: how a program runs.
@@ -47,11 +50,28 @@ type ProgramOptions struct {
 	Stderr func(line string) // each line it writes to stderr, at most 1 KB of it
 	Hello  time.Duration     // how long it may take to say which steps it takes (default 10 s)
 	Grace  time.Duration     // past a step's deadline, how long before it is stopped (default 2 s)
+	// Blocks: what the host offers, said after the program's hello (nil: HostBlocks).
+	Blocks []string
+	// Launcher: a command the program's path is added to, which becomes the program (the connect
+	// service's `ringtrail connect launch`); nil: the program itself.
+	Launcher []string
+	// OnStep: told of each step when it ends, with how long it took and its error (the connect
+	// service's supervision: step times, and a step that didn't stop charged to its connection).
+	OnStep func(c *Ctx, step string, took time.Duration, err error)
 }
 
 // ErrProgramStopped: the program stopped (or was stopped) while a step ran; another try starts it
 // again.
 var ErrProgramStopped = errors.New("the extension's program stopped")
+
+// ErrStuck: a step that didn't stop past its deadline and the grace after it: the program was
+// killed (its other steps then end with ErrProgramStopped). It is also context.DeadlineExceeded.
+var ErrStuck = errors.New("a step didn't stop in time")
+
+type stuckError struct{ step string }
+
+func (e *stuckError) Error() string   { return "its " + e.step + " step didn't stop in time" }
+func (e *stuckError) Is(t error) bool { return t == ErrStuck || t == context.DeadlineExceeded }
 
 // StartProgram starts the program at path and waits for its hello.
 func StartProgram(path string, o ProgramOptions) (*Program, error) {
@@ -62,6 +82,9 @@ func StartProgram(path string, o ProgramOptions) (*Program, error) {
 		o.Grace = 2 * time.Second
 	}
 	cmd := exec.Command(path)
+	if len(o.Launcher) > 0 {
+		cmd = exec.Command(o.Launcher[0], append(o.Launcher[1:], path)...)
+	}
 	cmd.Env = o.Env
 	if cmd.Env == nil {
 		cmd.Env = []string{}
@@ -83,7 +106,7 @@ func StartProgram(path string, o ProgramOptions) (*Program, error) {
 	if err := cmd.Start(); err != nil {
 		return nil, err
 	}
-	p := &Program{grace: o.Grace, cmd: cmd, in: in, w: bufio.NewWriter(in), dones: map[int64]chan *message{}, calls: map[int64]*Ctx{}, done: make(chan struct{})}
+	p := &Program{grace: o.Grace, onStep: o.OnStep, cmd: cmd, in: in, w: bufio.NewWriter(in), dones: map[int64]chan *message{}, calls: map[int64]*Ctx{}, done: make(chan struct{})}
 	go p.stderr(errp, o.Stderr)
 	r := bufio.NewReaderSize(out, 64<<10)
 	hello := make(chan error, 1)
@@ -91,6 +114,13 @@ func StartProgram(path string, o ProgramOptions) (*Program, error) {
 		line, err := readLine(r)
 		if err == nil {
 			err = p.hello(line)
+		}
+		if err == nil { // before any step: the pipe keeps the order
+			blocks := o.Blocks
+			if blocks == nil {
+				blocks = HostBlocks
+			}
+			err = p.write(&message{T: "blocks", Blocks: blocks})
 		}
 		hello <- err
 		if err == nil {
@@ -168,6 +198,14 @@ func (p *Program) Err() error {
 	return p.err
 }
 
+// Stuck: whether it was killed for a step that didn't stop in time (that step's fault, which
+// its connection answers for, rather than the program's).
+func (p *Program) Stuck() bool {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	return p.stuck
+}
+
 // Stop asks it to stop (its stdin closes) and kills it if it hasn't within 3 seconds.
 func (p *Program) Stop() {
 	_ = p.in.Close()
@@ -196,7 +234,7 @@ func (p *Program) stopped(err error) {
 	p.calls = map[int64]*Ctx{}
 	p.mu.Unlock()
 	for id, ch := range dones {
-		ch <- &message{T: "done", ID: id, Err: &wireError{Msg: ErrProgramStopped.Error() + ": " + err.Error()}}
+		ch <- &message{T: "done", ID: id, stopped: fmt.Errorf("%w: %v", ErrProgramStopped, err)}
 	}
 	close(p.done)
 }
@@ -243,50 +281,66 @@ func cutLine(s string, n int) string {
 func (p *Program) read(r *bufio.Reader) {
 	for {
 		line, err := readLine(r)
-		if err != nil {
-			p.Kill() // a message too long, or it closed its stdout: either way it is done
+		if err != nil || !p.handle(line, func(m *message) { go p.answer(m) }) {
+			p.Kill() // a message too long or not one, or it closed its stdout: either way it is done
 			return
-		}
-		var m message
-		if err := json.Unmarshal(line, &m); err != nil {
-			p.Kill()
-			return
-		}
-		switch m.T {
-		case "done":
-			p.mu.Lock()
-			ch := p.dones[m.ID]
-			delete(p.dones, m.ID)
-			delete(p.calls, m.ID)
-			p.mu.Unlock()
-			if ch != nil {
-				ch <- &m
-			}
-		case "block":
-			go p.answer(&m)
-		case "log":
-			p.mu.Lock()
-			c := p.calls[m.Call]
-			p.mu.Unlock()
-			if c != nil {
-				var args []any
-				_ = json.Unmarshal(m.Args, &args)
-				if len(args) > 20 {
-					args = args[:20]
-				}
-				if len(args)%2 == 1 {
-					args = args[:len(args)-1]
-				}
-				c.Backend().Log(cutLine(m.Msg, 1024), args...)
-			}
 		}
 	}
 }
 
+// handle takes one line from the program (false: it isn't a message, and the program is done);
+// block answers a block (in its own goroutine, while reading goes on). A line names a running step
+// by its id: an answer or a log for one that isn't running is dropped, and a block for one is
+// refused (answer).
+func (p *Program) handle(line []byte, block func(*message)) bool {
+	var m message
+	if err := json.Unmarshal(line, &m); err != nil {
+		return false
+	}
+	switch m.T {
+	case "done":
+		p.mu.Lock()
+		ch := p.dones[m.ID]
+		delete(p.dones, m.ID)
+		delete(p.calls, m.ID)
+		p.mu.Unlock()
+		if ch != nil {
+			ch <- &m
+		}
+	case "block":
+		block(&m)
+	case "log":
+		p.mu.Lock()
+		c := p.calls[m.Call]
+		p.mu.Unlock()
+		if c != nil {
+			var args []any
+			_ = json.Unmarshal(m.Args, &args)
+			if len(args) > 20 {
+				args = args[:20]
+			}
+			if len(args)%2 == 1 {
+				args = args[:len(args)-1]
+			}
+			c.Backend().Log(cutLine(m.Msg, 1024), args...)
+		}
+	}
+	return true
+}
+
 // Step takes one step for c's connection: c's deadline is the step's, and c's Backend answers
 // the blocks it uses meanwhile. Past the deadline it is told to stop, and past the grace the
-// program is killed (a step that won't stop has the program stuck).
+// program is killed (a step that won't stop has the program stuck): ErrStuck.
 func (p *Program) Step(c *Ctx, step string, args, out any) error {
+	start := time.Now()
+	err := p.step(c, step, args, out)
+	if p.onStep != nil {
+		p.onStep(c, step, time.Since(start), err)
+	}
+	return err
+}
+
+func (p *Program) step(c *Ctx, step string, args, out any) error {
 	var raw json.RawMessage
 	if args != nil {
 		b, err := json.Marshal(args)
@@ -337,9 +391,15 @@ func (p *Program) Step(c *Ctx, step string, args, out any) error {
 		case a = <-ch:
 		case <-time.After(p.grace):
 			forget()
+			p.mu.Lock()
+			p.stuck = true
+			p.mu.Unlock()
 			p.Kill()
-			return fmt.Errorf("%w: its %s step didn't stop in time", context.DeadlineExceeded, step)
+			return &stuckError{step: step}
 		}
+	}
+	if a.stopped != nil {
+		return a.stopped
 	}
 	if a.Err != nil {
 		err := decodeErr(a.Err)
@@ -433,11 +493,18 @@ func routeOK(method, sub string) error {
 	}
 	path, _, _ := strings.Cut(sub, "?")
 	first, _, _ := strings.Cut(strings.TrimPrefix(path, "/"), "/")
-	if !strings.HasPrefix(path, "/") || strings.Contains(path, "..") || strings.Contains(path, "//") ||
+	if !strings.HasPrefix(path, "/") || strings.Contains(path, "..") || strings.Contains(path, "//") || encodedStep(path) ||
 		strings.ContainsAny(sub, "#\\\r\n") || !blockRoutes[first] {
 		return fmt.Errorf("%w: route %s", ErrNotAllowed, cutLine(path, 60))
 	}
 	return nil
+}
+
+// encodedStep: an escaped dot, slash or backslash in a route's path, which no route has (ids are
+// escaped, and have none).
+func encodedStep(path string) bool {
+	l := strings.ToLower(path)
+	return strings.Contains(l, "%2e") || strings.Contains(l, "%2f") || strings.Contains(l, "%5c")
 }
 
 // --- the steps, for the engine ---

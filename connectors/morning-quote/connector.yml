@@ -1,0 +1,27 @@
+# Morning quote, by Chai Break Labs: a short quote on the team's phones each workday morning. The
+# quotes are a list in its code (main.go: public-domain sayings and lines of its own): it reaches
+# nothing outside Ringtrail and needs no key, so Connect is all there is to it.
+id: morning-quote
+version: 1.2.0
+engine: {min: 3, target: 3}
+code: morning-quote
+program:
+  steps: [scheduled, check, render, act]
+maker: Chai Break Labs
+name: Morning quote
+kind: app
+setup: self
+scopes: [users.read, notify.send]   # users.read: whom to tell, 200 at a time
+settings:
+  - {key: reach, label: "Who gets it", type: audience, default: everyone}
+  - {key: when, label: "When", type: schedule, advanced: true,
+     help: "India time. One quote a day, at the first of these times. None go between 21:00 and 08:00."}
+schedules:
+  - {name: morning, cron: "30 9 * * 1-6", setting: when}   # 09:30, Monday to Saturday
+budgets: {notify.send: 500}
+ceilings: {notify.send: 5000}
+copy:
+  summary: "A short, cheerful quote on everyone's phone each workday morning, to start the day right."
+  steps: |
+    1. Press Connect. Everyone gets a quote on their phone at 09:30, Monday to Saturday.
+    2. Test connection shows today's quote. Who gets it and when are under More options.

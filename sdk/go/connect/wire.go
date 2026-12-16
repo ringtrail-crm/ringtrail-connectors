@@ -11,6 +11,7 @@ import (
 // message a line on the program's stdin and stdout, both ways at once, each call with an id.
 //
 //	program → host  hello   {protocol, sdk, steps, every}            once, first
+//	host → program  blocks  {blocks}                                 once, at once after hello
 //	host → program  step    {id, step, conn, now, deadline, args}    a step to take
 //	program → host  done    {id, result | error}                     the step's answer
 //	program → host  block   {id, call, block, args}                  a block a running step uses
@@ -19,7 +20,9 @@ import (
 //	host → program  cancel  {id}                                     the step's time is up
 //
 // A block names the step call it is for; the host answers it only while that call runs, and only
-// for that call's connection. What the program prints goes to stderr (Serve sees to it), which
+// for that call's connection. The host says which blocks it offers (blocks, server 0.1.77): a new
+// block needs no new protocol, a program asks first (Ctx.Can), and one the host doesn't offer fails
+// at once. A host before 0.1.77 says nothing: it offers the 0.1.76 blocks (Blocks076). What the program prints goes to stderr (Serve sees to it), which
 // the connect service keeps as its log.
 
 // Protocol is this SDK's protocol version: the connect service runs programs that speak one it
@@ -27,7 +30,7 @@ import (
 const Protocol = 1
 
 // SDKVersion: this SDK's version, told to the connect service (its log, the card).
-const SDKVersion = "0.1.0"
+const SDKVersion = "0.2.0"
 
 // maxLine: no message is longer (a 10 MB file or a 20 MB answer, as base64, fits).
 const maxLine = 32 << 20
@@ -40,6 +43,8 @@ type message struct {
 	SDK      string   `json:"sdk,omitempty"`
 	Steps    []string `json:"steps,omitempty"`
 	Every    string   `json:"every,omitempty"`
+	// blocks
+	Blocks []string `json:"blocks,omitempty"`
 	// step
 	Step     string     `json:"step,omitempty"`
 	Conn     *stepConn  `json:"conn,omitempty"`
@@ -53,6 +58,8 @@ type message struct {
 	Args   json.RawMessage `json:"args,omitempty"`
 	Result json.RawMessage `json:"result,omitempty"`
 	Err    *wireError      `json:"error,omitempty"`
+	// stopped: the host's own answer to a step whose program stopped under it (never sent).
+	stopped error
 }
 
 // stepConn is the connection a step is for: its id, settings (as entered, secrets too: Setting)
@@ -167,11 +174,25 @@ type actArgs struct {
 
 // --- the blocks' ---
 
+// The blocks a step's code uses, by their names in the protocol (Ctx.Can).
 const (
-	blockCall     = "call"
-	blockDo       = "do"
-	blockSchedule = "schedule"
-	blockRecord   = "attach_recording"
+	BlockCall      = "call"             // Ringtrail's routes for the connection: the team, values, notifications, tasks…
+	BlockDo        = "do"               // a request to one of its hosts
+	BlockSchedule  = "schedule"         // a schedule's next run and its time in words
+	BlockRecording = "attach_recording" // a call's recording fetched onto its record
+)
+
+// Blocks076: what a host before 0.1.77 offers (it says nothing after hello).
+var Blocks076 = []string{BlockCall, BlockDo, BlockSchedule, BlockRecording}
+
+// HostBlocks: what this SDK's host offers (the connect service says it after each hello).
+var HostBlocks = []string{BlockCall, BlockDo, BlockSchedule, BlockRecording}
+
+const (
+	blockCall     = BlockCall
+	blockDo       = BlockDo
+	blockSchedule = BlockSchedule
+	blockRecord   = BlockRecording
 )
 
 type callArgs struct {

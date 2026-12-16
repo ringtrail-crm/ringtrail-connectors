@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net/http"
 	"os"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -66,6 +67,10 @@ func (testCode) Tick(c *Ctx) error {
 		return nil
 	case "print":
 		fmt.Println("hello from the program")
+		return nil
+	case "can":
+		_, err := c.Do(Out{URL: "https://api.example.com/x"})
+		c.Log("can", "do", c.Can(BlockDo), "call", c.Can(BlockCall), "err", err)
 		return nil
 	}
 	return NoRetry("a key that won't work: %s", c.Setting("do"))
@@ -265,7 +270,8 @@ func TestProgramDeadlines(t *testing.T) {
 	}
 	// a step that won't stop has the program stopped
 	h.settings["do"] = "stuck"
-	if err := p.Tick(stepCtx(t, h, 200*time.Millisecond)); !errors.Is(err, context.DeadlineExceeded) {
+	if err := p.Tick(stepCtx(t, h, 200*time.Millisecond)); !errors.Is(err, context.DeadlineExceeded) || !errors.Is(err, ErrStuck) ||
+		err.Error() != "its tick step didn't stop in time" {
 		t.Errorf("stuck: %v", err)
 	}
 	select {
@@ -273,8 +279,55 @@ func TestProgramDeadlines(t *testing.T) {
 	case <-time.After(3 * time.Second):
 		t.Fatal("still running")
 	}
+	if !p.Stuck() {
+		t.Error("killed for a stuck step, it doesn't say so")
+	}
+	// a step running when it stopped ends with ErrProgramStopped
+	p, _ = startTest(t)
+	h.settings["do"] = "slow"
+	done := make(chan error, 1)
+	go func() { done <- p.Tick(stepCtx(t, h, 5*time.Second)) }()
+	time.Sleep(200 * time.Millisecond)
+	p.Kill()
+	if err := <-done; !errors.Is(err, ErrProgramStopped) {
+		t.Errorf("cut short: %v", err)
+	}
 	if err := p.Tick(stepCtx(t, h, time.Second)); !errors.Is(err, ErrProgramStopped) {
 		t.Errorf("after: %v", err)
+	}
+}
+
+// OnStep hears of each step, with its time and error; a program that ran out doesn't say Stuck.
+func TestProgramOnStep(t *testing.T) {
+	exe, err := os.Executable()
+	if err != nil {
+		t.Fatal(err)
+	}
+	var mu sync.Mutex
+	var got []string
+	p, err := StartProgram(exe, ProgramOptions{Env: []string{"RT_SDK_TEST_PROGRAM=1"}, Grace: 300 * time.Millisecond,
+		OnStep: func(c *Ctx, step string, took time.Duration, err error) {
+			mu.Lock()
+			defer mu.Unlock()
+			got = append(got, fmt.Sprintf("%s %s %v %v", c.Connection(), step, took > 0 && took < 5*time.Second, err))
+		}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(p.Stop)
+	h := &fakeHost{id: "c_1", settings: map[string]string{"do": "print"}}
+	_ = p.Tick(stepCtx(t, h, 5*time.Second))
+	h.settings["do"] = "nope"
+	_ = p.Tick(stepCtx(t, h, 5*time.Second))
+	_ = p.Render(stepCtx(t, h, 5*time.Second))
+	mu.Lock()
+	defer mu.Unlock()
+	want := []string{"c_1 tick true <nil>", "c_1 tick true a key that won't work: nope", "c_1 render true <nil>"}
+	if !slices.Equal(got, want) {
+		t.Errorf("OnStep:\n got %q\nwant %q", got, want)
+	}
+	if p.Stuck() {
+		t.Error("stuck, without a stuck step")
 	}
 }
 
@@ -342,5 +395,34 @@ func TestProgramNotServe(t *testing.T) {
 	}
 	if _, err := StartProgram("/bin/true", ProgramOptions{Hello: time.Second}); err == nil {
 		t.Error("true started")
+	}
+}
+
+// The host says the blocks it offers after hello: one it doesn't fails at once, and Can says so
+// first. A host before 0.1.77 says nothing: the 0.1.76 blocks.
+func TestProgramBlocksOffered(t *testing.T) {
+	exe, err := os.Executable()
+	if err != nil {
+		t.Fatal(err)
+	}
+	p, err := StartProgram(exe, ProgramOptions{Env: []string{"RT_SDK_TEST_PROGRAM=1"}, Blocks: []string{BlockCall, BlockSchedule}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer p.Stop()
+	h := &fakeHost{id: "c_1", settings: map[string]string{"do": "can"}}
+	if err := p.Tick(stepCtx(t, h, 5*time.Second)); err != nil {
+		t.Fatal(err)
+	}
+	want := `can [do false call true err needs a newer Ringtrail: this one doesn't offer the block "do"]`
+	if len(h.logs) != 1 || h.logs[0] != want {
+		t.Errorf("logs %q", h.logs)
+	}
+	old := &server{}
+	if !old.can(BlockDo) || !old.can(BlockRecording) || old.can("files") {
+		t.Error("a host that said nothing: the 0.1.76 blocks")
+	}
+	if c := NewCtx(t.Context(), h); !c.Can(BlockDo) || c.Can("files") {
+		t.Error("a Backend without Can: the blocks this SDK names")
 	}
 }

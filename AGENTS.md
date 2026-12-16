@@ -8,9 +8,9 @@ the reference for everything below.
 
 | Path | What it is |
 |---|---|
-| `connectors/<id>/` | One YAML connector per folder: `connector.yml`, `samples.yml`, `guide.md`, optionally `icon.svg` or `icon.png`. Nothing else. The folder's name is its id. |
+| `connectors/<id>/` | One connector per folder: `connector.yml`, `samples.yml`, `guide.md`, optionally `icon.svg` or `icon.png`. The folder's name is its id. Ringtrail's own Go extensions also hold their `*.go` files and `go.mod` here. |
 | `template/` | A commented leads connector to copy. |
-| `signed/<id>-<version>.rtcs` | Makers' signed packages. Never edit one by hand. |
+| `signed/<id>-<version>.rtcs` | Makers' signed packages. Never edit one by hand. Ringtrail's own are on the releases (`<id>/v<version>`), never committed. |
 | `makers.yml` | Makers' names and public keys. |
 | `tool.lock` | The `ringtrail-connect` release CI uses. |
 | `sdk/go/` | The Go SDK for extensions (module `github.com/ringtrail-crm/ringtrail-connectors/sdk/go`, package `connect`). |
@@ -22,8 +22,9 @@ the reference for everything below.
 - **YAML connector** (the default): a service sends leads or calls, or Ringtrail's events go out to one.
   No code. Copy `template/`, follow README.md, *Make a connector*.
 - **Go extension**: only when a manifest can't say it (a sign-in dance, several requests put together, a
-  customer's own back office). It is private to one customer's server and lives in their own repository,
-  not in `connectors/`. Follow [docs/extensions.md](docs/extensions.md).
+  customer's own back office). A maker's is private to one customer's server and lives in their own
+  repository, not in `connectors/`; only Ringtrail's own, for every server, are there. Follow
+  [docs/extensions.md](docs/extensions.md).
 
 ## Build and test
 

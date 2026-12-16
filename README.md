@@ -16,9 +16,9 @@ to learn from.
 
 | | |
 |---|---|
-| `connectors/<id>/` | One folder per connector: `connector.yml`, `samples.yml`, `guide.md` (how a customer sets it up), and optionally `icon.svg` or `icon.png`. Nothing else. |
+| `connectors/<id>/` | One folder per connector: `connector.yml`, `samples.yml`, `guide.md` (how a customer sets it up), and optionally `icon.svg` or `icon.png`. Nothing else. Ringtrail's own [Go extensions](#go-extensions), for every Ringtrail server, are here too: their folders also hold their Go code, its tests and `go.mod`. |
 | `template/` | A small leads connector to start from. Every line is commented. |
-| `signed/<id>-<version>.rtcs` | Each maker's connector, signed with their own key. Ringtrail signs its own when it publishes them. |
+| `signed/<id>-<version>.rtcs` | Each maker's connector, signed with their own key. Ringtrail's own aren't here: see [Releases](#releases). |
 | `makers.yml` | The developer key list: each maker's name and the public keys registered to it. |
 | `tool.lock` | The `ringtrail-connect` release that CI uses. |
 | `sdk/go/` | The Go SDK for [Go extensions](#go-extensions). |
@@ -41,6 +41,18 @@ to learn from.
    signed, and runs each connector's samples again before it does.
 5. **A customer's admin** connects it under Administration › Integrations. Its card says who made it:
    "Acme Telecom · reviewed by Ringtrail".
+
+### Releases
+
+Everything here is on `main`; there is a branch for no connector. Each connector is released on its own,
+when its `version:` goes up: Ringtrail Bot tags the commit `<id>/v<version>` (for example
+`morning-quote/v1.2.0`) and puts its signed package on that tag's
+[release](https://github.com/ringtrail-crm/ringtrail-connectors/releases): `<id>-<version>.rtcs`, or for a Go
+extension one per architecture, `<id>-<version>-amd64.rtcs` and `-arm64.rtcs`. Built packages are never
+committed. The catalogue on `connectors.ringtrail.in` names each connector's latest release and its
+checksum, and every Ringtrail release carries the versions it was tested with, so a new or offline server
+has them too. The Go SDK has tags of its own, `sdk/go/v<x.y.z>`. CI here tests every folder; only Ringtrail
+releases.
 
 ## Get the tool
 
@@ -252,7 +264,9 @@ is abandoned, open an issue.
 
 When a manifest can't say it (a sign-in dance, several requests put together, your own back office), a
 customer can have a **Go extension**: a connector whose steps are their own Go code, made for their
-Ringtrail server only and never published. You write it with the SDK in [`sdk/go`](sdk/go), test it with
+Ringtrail server only and never published. Ringtrail's own extensions for every server (the team apps by
+Chai Break Labs, among others) are in `connectors/`, built the same way and released like any connector
+here. You write it with the SDK in [`sdk/go`](sdk/go), test it with
 `ringtrail-connect test`, and send us the source; we review it, build it, and sign it for your server.
 
 ```sh
@@ -271,7 +285,9 @@ On every pull request, on GitHub's own runners, with the `ringtrail-connect` rel
 - `makers.yml` reads: every name and key once.
 - Every folder in `connectors/` and `template/`: its id is its folder's name, every sample gives what it
   says, its `engine.min` is what its keys need, nothing being retired is used without a warning, and its Test
-  connection, catch-up and recording addresses are all within its `hosts`.
+  connection, catch-up and recording addresses are all within its `hosts`. A Go extension's folder: it uses
+  the standard library and the SDK only, `go vet` and its tests pass, and its program builds, starts and
+  takes the steps its manifest says.
 - Every `signed/<id>-<version>.rtcs`: signed by a maker in `makers.yml` with one of their keys, and exactly
   the folder `connectors/<id>` as it is now. One per connector.
 

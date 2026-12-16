@@ -1,0 +1,27 @@
+# Day's-end high five, by Chai Break Labs: counts each person's calls (call.created) and at the end
+# of the day tells everyone who made calls how many, with only the good news (main.go). Nothing
+# outside Ringtrail, no key.
+id: high-five
+version: 1.1.0
+engine: {min: 3, target: 3}
+code: high-five
+program:
+  steps: [tick, event, check, render]
+  every: 5m
+maker: Chai Break Labs
+name: Day's-end high five
+kind: app
+setup: self
+scopes: [users.read, calls.read, notify.send]
+on: [call.created]
+settings:
+  - {key: reach, label: "Who gets one", type: audience, default: everyone}
+  - {key: at, label: "At", type: text, default: "18:30", pattern: "^([01][0-9]|2[0-3]):[0-5][0-9]$", advanced: true,
+     help: "India time, like 18:30 (08:00 to 20:30). It counts the day's calls up to then."}
+budgets: {notify.send: 1000}
+ceilings: {notify.send: 5000}
+copy:
+  summary: "At 18:30, everyone who made calls hears their count and what went well: beating yesterday, a personal best, the top 3."
+  steps: |
+    1. Press Connect. From now on it counts each person's calls; at 18:30 everyone who made calls gets a high five.
+    2. Only good news: nobody hears they're behind, and nobody who made no calls hears anything.

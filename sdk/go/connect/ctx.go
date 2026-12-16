@@ -10,6 +10,7 @@ package connect
 
 import (
 	"context"
+	"slices"
 	"time"
 )
 
@@ -55,9 +56,23 @@ func (c *Ctx) Backend() Backend { return c.b }
 func (c *Ctx) Connection() string { return c.b.Connection() }
 
 // NextRun: when one of its schedules runs next (zero: it has none by that name).
-func (c *Ctx) NextRun(name string) time.Time {
-	next, _ := c.b.Schedule(name, c.Now())
+func (c *Ctx) NextRun(name string) time.Time { return c.NextRunAfter(name, c.Now()) }
+
+// NextRunAfter: when one of its schedules runs next after t (zero: it has none by that name).
+func (c *Ctx) NextRunAfter(name string, t time.Time) time.Time {
+	next, _ := c.b.Schedule(name, t)
 	return next
+}
+
+// Can: the Ringtrail running the step offers block (BlockCall and the rest): ask before using a
+// block newer than the oldest Ringtrail the connector supports. One it doesn't offer fails at once
+// with ErrNeedsNewer. Code run in the server, or by a test's Backend without a Can of its own, has
+// every block this SDK names.
+func (c *Ctx) Can(block string) bool {
+	if b, ok := c.b.(interface{ Can(string) bool }); ok {
+		return b.Can(block)
+	}
+	return slices.Contains(HostBlocks, block)
 }
 
 // When: one of its schedules' times in words ("09:30, Monday to Saturday"), or as cron when words

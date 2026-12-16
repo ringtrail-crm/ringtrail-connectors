@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"slices"
 	"sync"
 	"time"
 )
@@ -44,6 +45,17 @@ type server struct {
 	next    int64
 	waiting map[int64]chan *message // block id -> its answer
 	running map[int64]context.CancelFunc
+	blocks  map[string]bool // what the host offers (nil: it said nothing, Blocks076)
+}
+
+// can: the host offers block.
+func (s *server) can(block string) bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.blocks == nil {
+		return slices.Contains(Blocks076, block)
+	}
+	return s.blocks[block]
 }
 
 func serve(code any, in io.Reader, out io.Writer) error {
@@ -67,6 +79,14 @@ func serve(code any, in io.Reader, out io.Writer) error {
 			return fmt.Errorf("a message that isn't one: %w", err)
 		}
 		switch m.T {
+		case "blocks":
+			offered := map[string]bool{}
+			for _, b := range m.Blocks {
+				offered[b] = true
+			}
+			s.mu.Lock()
+			s.blocks = offered
+			s.mu.Unlock()
 		case "step":
 			s.start(&m)
 		case "answer":
@@ -268,6 +288,9 @@ func (s *server) take(c *Ctx, m *message) (res any, err error) {
 
 // block sends one block for call and waits for its answer (or the step's end).
 func (s *server) block(ctx context.Context, call int64, name string, args, out any) error {
+	if !s.can(name) {
+		return fmt.Errorf("%w: this one doesn't offer the block %q", ErrNeedsNewer, name)
+	}
 	raw, err := json.Marshal(args)
 	if err != nil {
 		return err
@@ -323,6 +346,9 @@ func (b *remote) Do(ctx context.Context, o Out) (*Resp, error) {
 	}
 	return &r, nil
 }
+
+// Can: the connect service offers block.
+func (b *remote) Can(block string) bool { return b.s.can(block) }
 
 func (b *remote) Connection() string        { return b.conn.ID }
 func (b *remote) Setting(key string) string { return b.conn.Settings[key] }
