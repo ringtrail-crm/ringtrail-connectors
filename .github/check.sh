@@ -1,5 +1,6 @@
 #!/bin/bash
 # CI (workflows/check.yml): the checks Ringtrail's review starts from (README.md, "What CI checks").
+# (The SDK and the example extensions: workflows/sdk.yml.)
 # Every connector folder and the template: ringtrail-connect test (its samples, the engine level its
 # keys need, keys being retired, every address it reaches one of its hosts). makers.yml read. Each
 # maker's signed package: their key for their name, and exactly their folder as it is now.
@@ -15,6 +16,9 @@ while IFS= read -r f; do
     connectors/*/connector.yml | connectors/*/samples.yml | connectors/*/guide.md | connectors/*/icon.svg | connectors/*/icon.png) ;;
     template/connector.yml | template/samples.yml | template/guide.md) ;;
     signed/README.md | signed/*.rtcs) ;;
+    AGENTS.md | docs/*.md) ;;
+    sdk/go/go.mod | sdk/go/README.md | sdk/go/connect/*.go) ;;
+    examples/*/connector.yml | examples/*/guide.md | examples/*/icon.svg | examples/*/*.go | examples/*/go.mod | examples/*/go.sum) ;;
     *) err "$f" "not a file this repository holds (README.md, \"What's here\")" ;;
     esac
 done < <(git ls-files)

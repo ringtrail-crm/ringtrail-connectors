@@ -1,0 +1,36 @@
+# SDK: the Go connector SDK (sdk/go) and the example extensions (examples/), only when they change.
+# Only on GitHub's own runners, as pull requests come from anyone; it holds no key or secret.
+name: SDK
+
+on:
+  pull_request:
+    paths: ["sdk/**", "examples/**", ".github/workflows/sdk.yml"]
+  push:
+    branches: [main]
+    paths: ["sdk/**", "examples/**", ".github/workflows/sdk.yml"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sdk-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  sdk:
+    runs-on: ubuntu-24.04
+    container: golang:1.25
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: The SDK, vetted and tested
+        working-directory: sdk/go
+        run: go vet ./... && go test ./...
+      - name: Each example, vetted and built for Linux
+        run: |
+          for d in examples/*/; do
+            echo "== $d"
+            (cd "$d" && go vet ./... && CGO_ENABLED=0 go build -trimpath -o /dev/null .) || exit 1
+          done

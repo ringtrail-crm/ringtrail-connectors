@@ -21,6 +21,10 @@ to learn from.
 | `signed/<id>-<version>.rtcs` | Each maker's connector, signed with their own key. Ringtrail signs its own when it publishes them. |
 | `makers.yml` | The developer key list: each maker's name and the public keys registered to it. |
 | `tool.lock` | The `ringtrail-connect` release that CI uses. |
+| `sdk/go/` | The Go SDK for [Go extensions](#go-extensions). |
+| `examples/morning-quote/` | A complete Go extension to read. |
+| `docs/extensions.md` | The guide to Go extensions. |
+| `AGENTS.md` | A short brief for coding agents working here. |
 
 ## How a connector reaches customers
 
@@ -53,7 +57,8 @@ chmod +x ringtrail-connect-linux-amd64 && mv ringtrail-connect-linux-amd64 ringt
 
 | Command | What it does |
 |---|---|
-| `ringtrail-connect test <folder>` | Runs the samples and prints what each gives; then the engine level its keys need, what it reaches, and any warning or problem. The same check CI runs. |
+| `ringtrail-connect new --go <id>` | Starts a [Go extension](#go-extensions) in `<id>/`: `connector.yml`, `main.go` and `go.mod`, which `test` passes as they are. From `tool-v3.1`. |
+| `ringtrail-connect test <folder>` | Runs the samples and prints what each gives; then the engine level its keys need, what it reaches, and any warning or problem. The same check CI runs. For a Go extension, it vets, tests and builds it and runs its steps against a pretend Ringtrail (`tool-v3.1` and later). |
 | `ringtrail-connect try <folder>` | Gives the connector an address on your computer for the service's real messages, and prints what each one gives. `--check` runs Test connection and `--catch-up` one catch-up, for real. From `tool-v3.0`; see [Try it with real messages](#try-it-with-real-messages). |
 | `ringtrail-connect keygen` | Makes your signing key: a private half (yours alone) and a public half (for `makers.yml`). |
 | `ringtrail-connect sign <folder> --key <file> --author "<name>" --out signed` | Packs the folder (the same bytes every time) and signs it: `signed/<id>-<version>.rtcs`. |
@@ -242,6 +247,21 @@ so sign again after any change.
 
 A connector is its maker's: an update to someone else's connector isn't accepted here. If one you rely on
 is abandoned, open an issue.
+
+## Go extensions
+
+When a manifest can't say it (a sign-in dance, several requests put together, your own back office), a
+customer can have a **Go extension**: a connector whose steps are their own Go code, made for their
+Ringtrail server only and never published. You write it with the SDK in [`sdk/go`](sdk/go), test it with
+`ringtrail-connect test`, and send us the source; we review it, build it, and sign it for your server.
+
+```sh
+./ringtrail-connect new --go acme-backoffice
+./ringtrail-connect test acme-backoffice
+```
+
+The guide is [docs/extensions.md](docs/extensions.md); a complete one to read is
+[examples/morning-quote](examples/morning-quote).
 
 ## What CI checks
 

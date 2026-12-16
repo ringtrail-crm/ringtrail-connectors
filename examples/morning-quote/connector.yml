@@ -1,0 +1,27 @@
+# Morning quote as an extension (server 0.1.76): the example program for makers. Its code is its own
+# program (main.go, built with the public SDK), not part of Ringtrail; the connect service runs it
+# and does what it asks with this manifest's scopes. A short quote on the team's phones each
+# workday morning, and a card to send today's by hand.
+id: example-quote
+version: 1.0.0
+engine: {min: 3, target: 3}
+code: example-quote
+program:
+  steps: [scheduled, check, render, act]
+name: Morning quote (extension)
+kind: app
+setup: self
+scopes: [users.read, notify.send]
+settings:
+  - {key: reach, label: "Who gets it", type: audience, default: everyone}
+  - {key: when, label: "When", type: schedule, advanced: true,
+     help: "India time. One quote a day, at the first of these times."}
+schedules:
+  - {name: morning, cron: "30 9 * * 1-6", setting: when}   # 09:30, Monday to Saturday
+budgets: {notify.send: 500}
+ceilings: {notify.send: 5000}
+copy:
+  summary: "A short, cheerful quote on everyone's phone each workday morning."
+  steps: |
+    1. Press Connect. Everyone gets a quote on their phone at 09:30, Monday to Saturday.
+    2. Test connection shows today's quote. Who gets it and when are under More options.
