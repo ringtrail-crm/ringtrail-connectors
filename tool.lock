@@ -1,4 +1,4 @@
 # The ringtrail-connect release CI uses, and the checksum of its Linux build (in the release's SHA256SUMS).
 # Ringtrail makes the releases (ops/connect-tool.sh in its own repository).
-tag=tool-v3.1
-sha256=df30d205fa72905761e5f27e9031409aaaae9fc612ffca3eabfd97fbc2481901
+tag=tool-v3.2
+sha256=f7416f93ac051e1358175f8742d032168575ad1a067fc481e459aa262322ad23
