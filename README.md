@@ -39,7 +39,7 @@ to learn from.
 4. **We sign and publish it.** Ringtrail's signature goes on the package and on the catalogue that
    Ringtrail servers fetch from `connectors.ringtrail.in`. A server installs only what Ringtrail has
    signed, and runs each connector's samples again before it does.
-5. **A customer's admin** connects it under Administration › Integrations. Its card says who made it:
+5. **A customer's admin** installs and connects it under Administration › Integrations. Its card says who made it:
    "Acme Telecom · reviewed by Ringtrail".
 
 ### Releases
@@ -50,8 +50,10 @@ when its `version:` goes up: Ringtrail Bot tags the commit `<id>/v<version>` (fo
 [release](https://github.com/ringtrail-crm/ringtrail-connectors/releases): `<id>-<version>.rtcs`, or for a Go
 extension one per architecture, `<id>-<version>-amd64.rtcs` and `-arm64.rtcs`. Built packages are never
 committed. The catalogue on `connectors.ringtrail.in` names each connector's latest release and its
-checksum, and every Ringtrail release carries the versions it was tested with, so a new or offline server
-has them too. The Go SDK has tags of its own, `sdk/go/v<x.y.z>`. CI here tests every folder; only Ringtrail
+checksum. A Ringtrail server carries no connectors of its own: its admin installs each from the catalogue
+under Administration › Integrations › More integrations, approving who made it and what it may do (an
+offline server's admin installs a connector's file there instead). The Go SDK has tags of its own,
+`sdk/go/v<x.y.z>`. CI here tests every folder; only Ringtrail
 releases.
 
 ## Get the tool
