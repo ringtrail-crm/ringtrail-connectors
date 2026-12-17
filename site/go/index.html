@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="color-scheme" content="light dark">
+<title>Go extensions · Ringtrail connectors</title>
+<meta name="description" content="When a settings file can't say it: a Ringtrail connector whose steps are your own Go code, reviewed, built and signed by Ringtrail for your server only.">
+<link rel="icon" href="../assets/mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../assets/site.css">
+<script src="../assets/site.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to the content</a>
+<header class="nav">
+  <div class="wrap">
+    <a class="brand" href="../" aria-label="Ringtrail connectors, home"><img src="../assets/mark.svg" alt="">Ringtrail <span>connectors</span></a>
+    <nav aria-label="Main">
+      <ul>
+        <li><a href="../build/">Builder</a></li>
+        <li><a href="./" aria-current="page">Go extensions</a></li>
+        <li><a href="../download/">Get the tool</a></li>
+        <li><a href="../llms.txt">For coding agents</a></li>
+      </ul>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+<section class="hero">
+  <div class="wrap">
+    <p class="eyebrow">Go extensions</p>
+    <h1>When a settings file can't say it.</h1>
+    <p class="lede">A Go extension is a connector whose steps are your own Go code. It is made for your Ringtrail server only: you send us the source, and we review it, build it and sign it for your server.</p>
+  </div>
+</section>
+
+<section class="sec tight grey" aria-labelledby="when-h">
+  <div class="wrap">
+    <div class="cards">
+      <div class="card">
+        <h2 id="when-h" class="h3">Choose Go for</h2>
+        <ul class="ticks">
+          <li>A sign-in that has to be renewed, like a login that gives an hour's token</li>
+          <li>Several requests put together to make one lead or call</li>
+          <li>Your own back office, or a system only you use</li>
+          <li>Something for your team in Ringtrail: a card with buttons, a schedule, notifications</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h2 class="h3">Choose YAML when</h2>
+        <ul class="ticks">
+          <li>A service sends leads or calls by webhook, and you know where each field is</li>
+          <li>Ringtrail's new leads and calls should go to another address</li>
+        </ul>
+        <p>No code, nothing to build: <a class="link" href="../build/">use the builder</a>.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="sec" aria-labelledby="start-h">
+  <div class="wrap stack">
+    <h2 id="start-h">Start one</h2>
+    <p class="lede">You need Go 1.25 or later and <a class="link" href="../download/">ringtrail-connect</a>. Extensions run on Ringtrail server 0.1.76 or later.</p>
+    <p class="label">A small working extension in <code>acme-backoffice/</code>: <code>connector.yml</code>, <code>main.go</code> and <code>go.mod</code></p>
+    <div class="codebox"><pre id="go-new">ringtrail-connect new --go acme-backoffice</pre><button class="copy" type="button" data-copy="go-new">Copy</button></div>
+    <p class="label">Test it: <code>go vet</code>, <code>go test</code>, then its steps against a pretend Ringtrail</p>
+    <div class="codebox"><pre id="go-test">ringtrail-connect test acme-backoffice</pre><button class="copy" type="button" data-copy="go-test">Copy</button></div>
+    <p class="note">The test builds your program, starts it, checks the steps it takes against <code>program.steps</code> in <code>connector.yml</code>, and runs Test connection, each schedule, its tick and its card against two pretend people, with storage in memory and nothing sent to any other host. It prints every request your code makes.</p>
+  </div>
+</section>
+
+<section class="sec tight grey" aria-labelledby="read-h">
+  <div class="wrap">
+    <h2 id="read-h">Read</h2>
+    <p class="lede">Everything is in the public repository.</p>
+    <div class="cards three">
+      <a class="card" href="https://github.com/ringtrail-crm/ringtrail-connectors/blob/main/docs/extensions.md">
+        <h3>The guide</h3>
+        <p class="muted">How it runs, the manifest's <code>code:</code> and <code>program:</code>, each step, errors, tests, and the rules we review against.</p>
+        <p class="small">docs/extensions.md</p>
+      </a>
+      <a class="card" href="https://github.com/ringtrail-crm/ringtrail-connectors/tree/main/sdk/go">
+        <h3>The SDK</h3>
+        <p class="muted">Package <code>connect</code>: the steps, <code>connect.Serve</code>, and every building block. <code>connecttest</code> for your own tests.</p>
+        <p class="small">sdk/go</p>
+      </a>
+      <a class="card" href="https://github.com/ringtrail-crm/ringtrail-connectors/tree/main/examples/morning-quote">
+        <h3>An example</h3>
+        <p class="muted">Morning quote: a quote on the team's phones each workday morning, with a card and a button.</p>
+        <p class="small">examples/morning-quote</p>
+      </a>
+    </div>
+  </div>
+</section>
+
+<section class="sec" aria-labelledby="rules-h">
+  <div class="wrap">
+    <h2 id="rules-h">What we review against</h2>
+    <p class="lede">We read every line before we build it. An extension is sent back when it:</p>
+    <ul class="ticks no">
+      <li>makes requests any way but the SDK's <code>c.Get</code>, <code>c.Do</code>, <code>c.PostForm</code> and <code>c.PostJSON</code>, or to a host not in <code>outbound.hosts</code>: no <code>net/http</code> client, no sockets of its own</li>
+      <li>runs other programs (<code>os/exec</code>), uses <code>unsafe</code> or cgo, or touches files outside <code>TMPDIR</code></li>
+      <li>has a key, token or password in its code: those are settings of type <code>secret</code></li>
+      <li>reads the clock with <code>time.Now()</code> instead of <code>c.Now()</code>, or sends a notification or task without a <code>Key</code></li>
+      <li>loops without an end, or depends on code we can't read: the SDK and Go's standard library are best, and each other dependency is reviewed as your own code</li>
+    </ul>
+  </div>
+</section>
+
+<section class="sec tight grey" aria-labelledby="send-h">
+  <div class="wrap prose">
+    <h2 id="send-h">Send us the source, never a program</h2>
+    <p>Open a pull request in your private repository with us (<code>ringtrail-crm/ext-&lt;your account name&gt;</code>), with the extension's folder as <code>connectors/&lt;id&gt;/</code>. No repository yet? Ask your Ringtrail contact for one, with the GitHub account to invite. We only run what we built ourselves, from source we have read.</p>
+    <ul>
+      <li>We review it against the rules above. Our approval of the pull request is the review.</li>
+      <li>We build it for your server's architecture, and sign it for your server only: your account's name and its architecture are part of the signature, so no other server installs it.</li>
+      <li>We install it on your server, or send you the <code>.rtcs</code> file for Administration › Integrations › Install a connector file. Then connect it there like any connector.</li>
+      <li>An update: change it, raise <code>version:</code> in <code>connector.yml</code>, and open another pull request.</li>
+    </ul>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <div class="frow">
+      <a class="brand" href="../"><img src="../assets/mark.svg" alt="">Ringtrail</a>
+      <nav class="flinks" aria-label="More">
+        <a href="../">Connectors</a>
+        <a href="../build/">Builder</a>
+        <a href="../download/">Get the tool</a>
+        <a href="../llms.txt">For coding agents</a>
+        <a href="https://github.com/ringtrail-crm/ringtrail-connectors">The repository</a>
+        <a href="https://ringtrail.in/integrations/">Integrations</a>
+      </nav>
+    </div>
+    <p>Names of other services are their owners' trademarks. Ringtrail is not affiliated with or endorsed by them.</p>
+  </div>
+</footer>
+<p id="live" class="sr-only" aria-live="polite"></p>
+</body>
+</html>

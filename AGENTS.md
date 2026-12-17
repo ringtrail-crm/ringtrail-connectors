@@ -4,6 +4,9 @@ Ringtrail connectors bring leads and calls into Ringtrail, a CRM for telecalling
 out. This repository is where they are built, tested and submitted. Read [README.md](README.md) first; it is
 the reference for everything below.
 
+A connector for one customer's own Ringtrail server: start from https://connectors.ringtrail.in/llms.txt
+(the steps and how to send it for review); https://connectors.ringtrail.in/build/ writes a YAML connector's files.
+
 ## What's here
 
 | Path | What it is |
