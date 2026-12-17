@@ -9,8 +9,10 @@ becomes a Ringtrail lead or call, who may send it, and the only hosts it may rea
 (`samples.yml`) that prove it. Ringtrail reviews and signs every connector before any Ringtrail server will
 run it.
 
-This repository is where connectors are built and submitted, Ringtrail's own included: they are the examples
-to learn from.
+This repository holds the connectors every Ringtrail server can install, Ringtrail's own and our partners':
+they are the examples to learn from. **A connector for your own Ringtrail server** doesn't come here: see
+[Your own connector](#your-own-connector). The step-by-step guide, a builder that needs no Git and the
+tool's downloads are at **[connectors.ringtrail.in](https://connectors.ringtrail.in/)**.
 
 ## What's here
 
@@ -25,17 +27,20 @@ to learn from.
 | `examples/morning-quote/` | A complete Go extension to read. |
 | `docs/extensions.md` | The guide to Go extensions. |
 | `AGENTS.md` | A short brief for coding agents working here. |
+| `site/` | The pages of [connectors.ringtrail.in](https://connectors.ringtrail.in/): the guide, the builder, the downloads, and `llms.txt` for agents (its tests in `site/tests/`). Publish puts them there. |
 
-## How a connector reaches customers
+## How a connector reaches every server
 
-1. **You** build it in a folder here, test it with `ringtrail-connect`, sign it with your key, and open a
-   pull request.
+These are Ringtrail's own and our partners' (by agreement with us, below), for every customer.
+
+1. **The maker** builds it in a folder here, tests it with `ringtrail-connect`, signs it with their key, and
+   opens a pull request.
 2. **CI** runs every sample, works out the engine level it needs, warns about anything being retired,
    checks that every address it reaches is one of its hosts, and checks your signature against
    `makers.yml` (see [What CI checks](#what-ci-checks)).
 3. **We review it**: what data it takes in, where it sends anything, how it treats secrets, and that it
    follows the service's public documentation. Then Ringtrail Bot lands it on `main` as one commit, "From
-   pull request #N by <you>", and we close the pull request: every commit here is Ringtrail Bot's.
+   pull request #N by <maker>", and we close the pull request: every commit here is Ringtrail Bot's.
 4. **We sign and publish it.** Ringtrail's signature goes on the package and on the catalogue that
    Ringtrail servers fetch from `connectors.ringtrail.in`. A server installs only what Ringtrail has
    signed, and runs each connector's samples again before it does.
@@ -220,28 +225,45 @@ belongs to the level that added it. Level 2 added events out, `drop`, and `{sett
 - A key being retired still works; CI warns and says what to use instead, and it's removed no sooner than
   12 months later.
 
-## Become a maker
+## Your own connector
 
-Before your first submission, register your key:
+A connector made for your Ringtrail server only (your website's form, your own back office, a service we
+don't have yet) is never published. You make it; we review it, sign it for your server, and give it to you.
+
+1. **Make it.** On [connectors.ringtrail.in](https://connectors.ringtrail.in/): the guide step by step, and
+   a builder that writes the files from what you fill in, with a **review code** to send us. Or with the
+   tool, from [`template/`](template) (YAML) or `ringtrail-connect new --go` ([Go extensions](#go-extensions)).
+2. **Send it for review.** Without Git: send the review code to your Ringtrail contact (or with the site's
+   form, where it's shown); we open the pull request for you. With Git: ask us for your private repository,
+   `ringtrail-crm/ext-<your name>`, and give us your developer's GitHub account. They're invited to that
+   repository alone (nothing else of Ringtrail's, and no other customer's); open a pull request there with
+   `connectors/<id>/`, as in this repository.
+3. **We review it** on the pull request, as any connector here. Once we approve, we build it ourselves (a Go
+   extension twice, from scratch; signed only when both builds are the same), sign it for your server and
+   no other, and put the signed file on a release in your repository.
+4. **Install it**: your admin, under Administration › Integrations › Install a connector file (or we put it
+   on your server). An update: change it, raise `version:`, and send it again.
+
+Signing covers exactly what we reviewed: a change after our approval is a new review. The signed file
+installs on your server only (a YAML connector's file is only ever given to you).
+
+## Partners
+
+A partner makes connectors for every Ringtrail customer, by agreement with us (write to us first). A
+partner registers a key:
 
 ```sh
 ./ringtrail-connect keygen
 ```
 
 It prints a `private:` line and a `public:` line. Keep the private half in a file only you can read
-(`chmod 600`), outside this repository, and back it up: it is what makes a connector yours. Then open an
-issue titled **Maker: \<your name\>** with:
+(`chmod 600`), outside this repository, and back it up: it is what makes a connector yours. Send us your
+name exactly as cards should show it (a person or a company), your GitHub account and your public key; we
+add you to `makers.yml`. Ringtrail's review refuses a maker's name signed with any other key, so no one else
+can publish as you. A new computer: register another key the same way. A lost or leaked key: tell us at
+once (privately, as for a security problem) and we take it off the list.
 
-- your name exactly as cards should show it (a person or a company),
-- your GitHub account,
-- your public key,
-- your website or another way for us to check who you are.
-
-Once we've checked, we add you to `makers.yml`. Ringtrail's review refuses a maker's name signed with any
-other key, so no one else can publish as you. A new computer: register another key the same way. A lost or
-leaked key: tell us at once (privately, as for a security problem) and we take it off the list.
-
-## Sign and submit
+### Sign and submit
 
 ```sh
 ./ringtrail-connect sign connectors/acme-leads --key ~/acme.key --author "Acme Telecom" --out signed
@@ -269,7 +291,8 @@ customer can have a **Go extension**: a connector whose steps are their own Go c
 Ringtrail server only and never published. Ringtrail's own extensions for every server (the team apps by
 Chai Break Labs, among others) are in `connectors/`, built the same way and released like any connector
 here. You write it with the SDK in [`sdk/go`](sdk/go), test it with
-`ringtrail-connect test`, and send us the source; we review it, build it, and sign it for your server.
+`ringtrail-connect test`, and send us the source as in [Your own connector](#your-own-connector): we
+review it, build it, and sign it for your server.
 
 ```sh
 ./ringtrail-connect new --go acme-backoffice

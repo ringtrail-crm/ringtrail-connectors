@@ -19,6 +19,8 @@ while IFS= read -r f; do
     template/connector.yml | template/samples.yml | template/guide.md) ;;
     signed/README.md | signed/*.rtcs) ;;
     AGENTS.md | docs/*.md) ;;
+    site/*.html | site/*.css | site/*.js | site/*.json | site/*.svg | site/llms.txt) ;;   # connectors.ringtrail.in's pages
+    site/tests/*.mjs | site/tests/*.js | site/tests/*.py | site/tests/*.svg) ;;          # and their tests
     sdk/go/go.mod | sdk/go/README.md | sdk/go/connect/*.go | sdk/go/connecttest/*.go) ;;
     examples/*/connector.yml | examples/*/guide.md | examples/*/icon.svg | examples/*/*.go | examples/*/go.mod | examples/*/go.sum) ;;
     *) err "$f" "not a file this repository holds (README.md, \"What's here\")" ;;
