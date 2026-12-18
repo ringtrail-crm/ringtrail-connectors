@@ -2,7 +2,7 @@
 
 Every call on your Smartflo numbers in Ringtrail, with its recording, summary and follow-ups.
 
-Brings in: **calls** · Plans: **Team and Business plans** · Made by **Ringtrail** · Engine level 1 (written for 1)
+Brings in: **calls** · Plans: **Team and Business plans** · Made by **Ringtrail** · Engine level 1 (written for 2) · Runs its own program (for catch-up)
 
 ## Set it up
 
@@ -25,6 +25,10 @@ Brings in: **calls** · Plans: **Team and Business plans** · Made by **Ringtrai
    number Smartflo rings for them; for anyone else, add them under More options › Agents.
 7. Call one of your Smartflo numbers and hang up: the call shows in Ringtrail within a minute.
    If it doesn't, Smartflo's Webhook Logs show what was sent and the answer it got.
+8. Optional, so no call is missed: under More options, enter a Smartflo login (email and password;
+   a login of its own is best, from Smartflo's Users). Every 30 minutes Ringtrail then fetches the
+   calls the webhook missed. Test connection signs in and says when Smartflo's 90-day password
+   change is near; enter the new password here when you change it.
 
 ## What it asks for
 
@@ -34,6 +38,8 @@ Brings in: **calls** · Plans: **Team and Business plans** · Made by **Ringtrai
 | Your Smartflo numbers | phone numbers | So a call the phone app also logs (from one of these numbers) isn't counted twice |
 | Agents | names or numbers matched to your users | under More options. Only agents whose Smartflo number isn't their work number in Ringtrail: their number = the person |
 | Only from these addresses | address ranges | under More options. Smartflo's addresses, if their support gives you the list |
+| Smartflo login email | text | under More options. With the password, Ringtrail also fetches every 30 minutes the calls the webhook missed. A login of its own is best (Smartflo's Users). |
+| Smartflo login password | a secret, kept encrypted | under More options. Smartflo asks for a new one every 90 days: enter it here when you change it. If Smartflo refuses it, Ringtrail stops trying until you do. |
 
 ## Who may send
 
@@ -45,8 +51,10 @@ Every connection has its own secret address; a message to any other address is n
 ## What it reaches
 
 - `cloudphone.tatateleservices.com/file/`
+- `api-smartflo.tatateleservices.com/v1/`
 
-Over HTTPS only, never an address inside your network; for recordings.
+Over HTTPS only, never an address inside your network: the first for recordings, the second for the
+catch-up (its login, and the call records), only when you give a login.
 
 ## Limits
 

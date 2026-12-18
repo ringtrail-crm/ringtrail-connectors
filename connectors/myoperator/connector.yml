@@ -12,13 +12,16 @@
 # The agent is the last leg of type "agent" (its phone_number, as it came); talk time is the last
 # leg's talk_duration (payload.duration is the whole call, IVR and ringing included). Up to ten legs.
 # Recordings (version 1.1.0): call.end carries only recording_filename; the link comes from a second
-# request (Call APIs › Get Recording Link) to a host MyOperator doesn't name in advance, so this is a Go
-# connector: its code (connect/myoperator.go) asks for the link with the customer's API token, and
-# tells Test connection whether the token works. No catch-up: Search Logs is a POST.
+# request (Call APIs › Get Recording Link) to a host MyOperator doesn't name in advance, so it has
+# code: its program (main.go, version 1.2.0; compiled into Ringtrail servers until 0.1.83) asks for
+# the link, the connect service adding the customer's API token, and tells Test connection whether
+# the token works. No catch-up: Search Logs is a POST.
 id: myoperator
-version: 1.1.1
+version: 1.2.0
 engine: {min: 1, target: 2}
 code: myoperator
+program:
+  steps: [link, check]
 name: MyOperator
 kind: calls
 setup: self
@@ -78,7 +81,7 @@ map:
   status:
     from: payload.status
     values: {bridged: answered, missed: missed, voicemail: voicemail}
-  recording: payload.recording_filename   # a file name: the code asks MyOperator for its link
+  recording: payload.recording_filename   # a file name: the program asks MyOperator for its link
 ignore:
   - field: event_type
     in: [call.initiated, call.ivr_started, call.dial_begin, call.answered, call.ai_session_start,

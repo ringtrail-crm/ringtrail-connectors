@@ -1,8 +1,9 @@
 # MyOperator
 
-Every call on your MyOperator numbers in Ringtrail as it ends: who called, who took it and for how long.
+Every call on your MyOperator numbers in Ringtrail as it ends: who called, who took it and for how long,
+with its recording once you add your MyOperator API token.
 
-Brings in: **calls** · Plans: **Team and Business plans** · Made by **Ringtrail** · Engine level 1 (written for 1)
+Brings in: **calls** · Plans: **Team and Business plans** · Made by **Ringtrail** · Engine level 1 (written for 2) · Runs its own program (for recordings)
 
 ## Set it up
 
@@ -18,14 +19,18 @@ Brings in: **calls** · Plans: **Team and Business plans** · Made by **Ringtrai
 4. Under Events, open Call events and tick only "Call Ended". Press "Save Webhook"; it shows as Active.
 5. Each telecaller's work number in Ringtrail should be their MyOperator contact number; for anyone
    else, add them under More options › Agents.
-6. Make a short call to one of your MyOperator numbers. When it ends, it is listed under Recent
-   arrivals. Call recordings aren't brought in from MyOperator yet.
+6. For call recordings: in MyOperator, open Developer API › Calling API › Manage and copy the
+   Authentication token; paste it here as the MyOperator API token. Test connection says whether
+   MyOperator takes it. Without it, calls come in without their recordings.
+7. Make a short call to one of your MyOperator numbers. When it ends, it is listed under Recent
+   arrivals, with its recording when MyOperator has it ready.
 
 ## What it asks for
 
 | Setting | What it is | |
 |---|---|---|
 | Webhook API key | a secret, kept encrypted | Made when you connect and shown once. In MyOperator's webhook, choose Authentication › API Key › Header, key name X-API-Key, and paste it as the value. |
+| MyOperator API token | a secret, kept encrypted | For call recordings: in MyOperator, Developer API › Calling API › Manage, copy the Authentication token. Without it, calls come in without their recordings. |
 | Your MyOperator numbers | phone numbers | So a call the phone app also logs (from one of these numbers) isn't counted twice |
 | Agents | names or numbers matched to your users | under More options. Only agents whose MyOperator contact number isn't their work number in Ringtrail: their number = the person |
 | Only from these addresses | address ranges | under More options. MyOperator's sending addresses, if their support gives you the list |
@@ -39,7 +44,11 @@ Every connection has its own secret address; a message to any other address is n
 
 ## What it reaches
 
-Nothing: it only receives.
+- `developers.myoperator.co`
+
+Over HTTPS only, never an address inside your network; your API token goes there only, to ask for each
+call's recording link and for Test connection. The recording itself is fetched from the link
+MyOperator gives, without your token.
 
 ## Limits
 
