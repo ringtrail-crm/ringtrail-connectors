@@ -7,13 +7,13 @@
   content_type: application/json
   body: |
     {"type": "enquiry", "lead": {"id": "EL-1001", "name": "Ravi Kumar", "mobile": "98765 43210",
-     "email": "Ravi@Example.com", "city": "Pune", "message": "Is the 2BHK still free?", "project": "Green Acres",
+     "email": "Ravi@Example.com", "city": "Pune", "message": "Is this still available?", "project": "Spring range",
      "created_at": "2026-12-10 11:42:05"}}
   settings: {webhook_key: s3cret}
   want:
     lead: {external_id: EL-1001, name: Ravi Kumar, phone: "98765 43210", email: ravi@example.com, city: Pune,
-           message: "Is the 2BHK still free?", submitted_at: "2026-12-10T06:12:05Z",
-           answers: [{label: Project, value: Green Acres}]}
+           message: "Is this still available?", submitted_at: "2026-12-10T06:12:05Z",
+           answers: [{label: Project, value: Spring range}]}
 - name: the test button's message is no lead
   method: POST
   query: "key=s3cret"

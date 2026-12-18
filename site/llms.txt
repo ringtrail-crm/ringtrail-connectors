@@ -6,7 +6,7 @@
 
 ## What a connector is
 
-A connector brings leads or calls from another service into Ringtrail (a property portal, a marketplace, a
+A connector brings leads or calls from another service into Ringtrail (a portal, a marketplace, a
 phone system, a website form), or sends Ringtrail's own events (a new lead, a call) out to another system.
 
 It is a folder whose name is its id (lower-case letters, digits and `-`, 2 to 41 characters; begin it with
@@ -167,9 +167,9 @@ Without Git (a YAML connector): send a review code, which holds the folder's fil
       EOF
 
 Then the customer sends the code to their Ringtrail contact (email or WhatsApp); Ringtrail turns it into
-a pull request in their private repository and reviews it there. Where the builder page shows a form under
-"Send it for review", it sends the same code from the page, with the customer's name, phone, email and
-Ringtrail address. A code over 14,400 characters is too big to send that way: send the .zip of the folder
+a pull request in their private repository and reviews it there. Where
+https://ringtrail.in/integrations/build/send/ shows a form, it sends the same code from the page, with
+the customer's name, phone, email and Ringtrail address. A code over 14,400 characters is too big to send that way: send the .zip of the folder
 to the Ringtrail contact instead.
 <!-- SEND FOR REVIEW (end) -->
 

@@ -41,8 +41,8 @@
       {key: 'phone', label: 'Phone', hint: 'A phone or an email is needed.', value: '98765 43210', ph: 'lead.mobile, lead.phone'},
       {key: 'email', label: 'Email', value: 'ravi@example.com', ph: 'lead.email'},
       {key: 'city', label: 'City', value: 'Pune', ph: 'lead.city'},
-      {key: 'message', label: 'Message', value: 'Is the 2BHK still free?', ph: 'lead.message'},
-      {key: 'requirement', label: 'What they are looking for', value: '2BHK near the station', ph: 'lead.requirement', more: true},
+      {key: 'message', label: 'Message', value: 'Is this still available?', ph: 'lead.message'},
+      {key: 'requirement', label: 'What they are looking for', value: 'A quote for 50 units', ph: 'lead.requirement', more: true},
       {key: 'listing_ref', label: 'Listing or product reference', value: 'LST-2041', ph: 'lead.listing_id', more: true},
       {key: 'campaign', label: 'Campaign', value: 'Diwali offer', ph: 'lead.campaign', more: true},
       {key: 'submitted_at', label: 'When it was sent', time: true, ph: 'lead.created_at'},
@@ -939,7 +939,7 @@
     const answers = [];
     extras.forEach((x, i) => {
       if (!x.from || !x.label) return;
-      const v = ['Green Acres', 'Second floor', 'Weekend visit', 'Home loan'][i % 4] + (i >= 4 ? ' ' + (i + 1) : '');
+      const v = ['Spring range', 'Bulk order', 'Weekend demo', 'EMI option'][i % 4] + (i >= 4 ? ' ' + (i + 1) : '');
       put(item, x.from, v);
       answers.push({label: x.label, value: v});
     });
@@ -1116,8 +1116,8 @@
     'call.analysed': [
       {call: {id: '6750a1b2c3d4e5f99', lead_id: '6750a1b2c3d4e5f60', lead_name: 'Asha Rao', number: '+919876543210',
         direction: 'Outbound', status: 'Held', outcome: 'interested', talk_s: 184, started_at: '2026-12-10T11:40:00Z',
-        user: 'Ravi', summary: 'Wants a 2 BHK near the station; visit on Saturday.'},
-      want: {lead: null, call: {outcome: 'interested', talk_s: 184, summary: 'Wants a 2 BHK near the station; visit on Saturday.'}}, name: 'a call analysed'},
+        user: 'Ravi', summary: 'Wants a quote for 50 units; demo on Saturday.'},
+      want: {lead: null, call: {outcome: 'interested', talk_s: 184, summary: 'Wants a quote for 50 units; demo on Saturday.'}}, name: 'a call analysed'},
       {call: {id: '6750a1b2c3d4e5f96', number: '+919876543212', direction: 'Inbound', status: 'Held', outcome: 'callback',
         talk_s: 41, user: 'Ravi', summary: 'Busy now; call back after 6.'},
       want: {call: {outcome: 'callback', talk_s: 41}}, name: 'another call analysed'}

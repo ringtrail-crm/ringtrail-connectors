@@ -1,7 +1,7 @@
 # Ringtrail connectors
 
 A **connector** brings leads or calls from another service into [Ringtrail](https://ringtrail.in), the CRM
-for telecalling teams: a property portal, a marketplace like IndiaMART, a phone system like Exotel, a
+for telecalling teams: a lead portal, a marketplace like IndiaMART, a phone system like Exotel, a
 website form. Or it sends Ringtrail's own events (a new lead, a call) out to another system.
 
 A connector is **data, not code**: a manifest (`connector.yml`) that says what it receives, how each message
