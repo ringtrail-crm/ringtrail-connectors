@@ -1,0 +1,62 @@
+# Records inbox: the customer's own system sends leads, calls and notes in Ringtrail's own field names,
+# each filed through the records block, so a lead is assigned and checked for duplicates, a call is
+# matched to its lead, and every change is on the card with Undo (main.go). Signed like the Custom
+# webhook. Two-way when they give an address: changes made to leads in Ringtrail (on screen, on the
+# phone, by the AI, by another connector) go back to it, signed the same way (record events). Its
+# signing secret is exposed to its program, which signs those changes with it.
+id: records-inbox
+version: 1.1.0
+engine: {min: 3, target: 3}
+code: records-inbox
+program:
+  steps: [receive, event]
+name: Records inbox
+kind: app
+setup: custom
+scopes: [leads.read, leads.write, calls.write, notes.write]
+on: [lead.updated, lead.deleted]
+settings:
+  - {key: signing_secret, label: "Signing secret", type: secret, generate: true, expose: program,
+     help: "Made when you connect and shown once. Sign each message with it (see the setup steps)."}
+  - {key: require_signature, label: "Only signed messages", type: toggle, default: "false"}
+  - {key: allowed_ips, label: "Only from these addresses", type: ip_ranges, advanced: true}
+  - {key: back_url, label: "Send changes to", type: https_url, advanced: true,
+     help: "Your system's address, if it wants to hear when a lead changes or is deleted here: https only, a name, not an IP address."}
+outbound:
+  hosts: ["{back_url.host}"]
+inbound:
+  methods: [POST]
+  verify:
+    hmac: sha256
+    key: "{signing_secret}"
+    data: "{timestamp}.{body}"
+    header: X-Ringtrail-Signature
+    encoding: hex
+    timestamp_header: X-Ringtrail-Timestamp
+    window: 5m
+    required: "{require_signature}"
+  ips: {setting: allowed_ips}
+limits: {arrivals_per_min: 60, message_kb: 64, requests_per_min: 60}
+budgets: {leads.write: 1000, calls.write: 2000, notes.write: 2000}
+ceilings: {leads.write: 10000, calls.write: 20000, notes.write: 20000, arrivals_per_min: 600}
+copy:
+  summary: "Leads, calls and notes from your own system, straight in."
+  steps: |
+    1. Send a POST with a JSON body to this connection's address, one of:
+       {"lead": {"key": "your id for it", "name": "Ravi Kumar", "phone": "+91 98765 43210", "email": "", "city": "Pune",
+                 "message": "what they wrote"}}
+       {"call": {"key": "your id for it", "number": "+91 98765 43210", "direction": "inbound", "result": "answered",
+                 "started_at": "2026-12-01T10:30:00+05:30", "talk_s": 95, "owner_id": "who took it"}}
+       {"note": {"lead_id": "the lead", "text": "what to note"}}
+       A lead needs a phone number or an email; the same key again gives the same record back. To change one
+       it sent, send its id: {"lead": {"id": "…", "status": "In Process"}}.
+    2. The answer says what was filed: {"ok": true, "id": "…", "status": "created"} (or "duplicate", "merged",
+       "updated").
+       Every change is on this card, with Undo.
+    3. To sign: HMAC-SHA256 of the Unix time, a dot and the exact body, with your signing secret, as hex
+       in X-Ringtrail-Signature, and the same Unix time in X-Ringtrail-Timestamp. Then turn on
+       "Only signed messages".
+    4. Two-way (More options, "Send changes to"): each change to a lead here, made on screen, on the phone,
+       by the AI or another connector (never one your system made), is POSTed to that address:
+       {"v": 1, "event": "lead.updated", "id": "evt_…", "at": "…", "record": {"id": "…", "status": "In Process"},
+        "changed": ["status"]}, signed the same way. lead.deleted: the record is its id.

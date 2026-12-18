@@ -288,8 +288,8 @@ is abandoned, open an issue.
 
 When a manifest can't say it (a sign-in dance, several requests put together, your own back office), a
 customer can have a **Go extension**: a connector whose steps are their own Go code, made for their
-Ringtrail server only and never published. Ringtrail's own extensions for every server (the team apps by
-Chai Break Labs, among others) are in `connectors/`, built the same way and released like any connector
+Ringtrail server only and never published. Ringtrail's own extensions for every server (Records inbox and
+the team apps by Chai Break Labs) are in `connectors/`, built the same way and released like any connector
 here. You write it with the SDK in [`sdk/go`](sdk/go), test it with
 `ringtrail-connect test`, and send us the source as in [Your own connector](#your-own-connector): we
 review it, build it, and sign it for your server.
