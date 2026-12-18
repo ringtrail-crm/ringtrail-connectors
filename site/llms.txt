@@ -2,7 +2,7 @@
 
 > How to make a connector for one customer's own Ringtrail server, test it, and send it for review.
 > Ringtrail (a CRM for telecalling teams) reviews it, builds it and signs it for that customer's server only.
-> Nothing a customer makes is published. Site: https://connectors.ringtrail.in/
+> Nothing a customer makes is published. Site: https://ringtrail.in/integrations/build/
 
 ## What a connector is
 
@@ -65,7 +65,7 @@ after checking; Windows: `Get-FileHash`, `Unblock-File`, and run the `.exe`):
 
 ## Make a YAML connector
 
-1. Make the folder. Either a person fills in the builder at https://connectors.ringtrail.in/build/ and
+1. Make the folder. Either a person fills in the builder at https://ringtrail.in/integrations/build/builder/ and
    gives you the .zip (it unzips to `<id>/`), or copy the template:
 
        mkdir acme-leads
@@ -149,8 +149,8 @@ invite. Open a pull request there with the folder as `connectors/<id>/`. Ringtra
 request is the review. Send source only, never a built program.
 
 Without Git (a YAML connector): send a review code, which holds the folder's files.
-- In the builder, https://connectors.ringtrail.in/build/ : "Copy review code". For files made elsewhere,
-  pick them under "Send it for review" › "Made the files yourself?" on the same page.
+- In the builder, https://ringtrail.in/integrations/build/builder/ : "Copy review code". For files made elsewhere,
+  pick them at https://ringtrail.in/integrations/build/send/ .
 - Or make it yourself: `rtc1.` followed by base64url, without padding, of the gzip of this UTF-8 JSON:
   {"id": "<id>", "version": "<version>", "files": {"connector.yml": "…", "samples.yml": "…",
   "guide.md": "…", "icon.svg": "…"}}  (icon.svg only if there is one; no other files).
@@ -175,8 +175,10 @@ to the Ringtrail contact instead.
 
 ## Pages
 
-- https://connectors.ringtrail.in/ : which kind to build, and the path from build to install
-- https://connectors.ringtrail.in/build/ : the builder for YAML connectors (leads in, calls in, events out)
-- https://connectors.ringtrail.in/go/ : Go extensions
-- https://connectors.ringtrail.in/download/ : the tool, for each computer
+- https://ringtrail.in/integrations/build/ : which kind to build, and the path from build to install
+- https://ringtrail.in/integrations/build/builder/ : the builder for YAML connectors (leads in, calls in, events out)
+- https://ringtrail.in/integrations/build/agents/ : the prompt for your coding agent
+- https://ringtrail.in/integrations/build/go/ : Go extensions
+- https://ringtrail.in/integrations/build/tool/ : the tool, for each computer
+- https://ringtrail.in/integrations/build/send/ : send it for review
 - https://ringtrail.in/integrations/ : the connectors every Ringtrail server already has

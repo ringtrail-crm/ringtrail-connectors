@@ -1,4 +1,4 @@
-/* connectors.ringtrail.in, every page: copy buttons, and on the download page the visitor's computer
+/* The old connectors.ringtrail.in pages (they now forward to ringtrail.in/integrations/build/), every page: copy buttons, and on the download page the visitor's computer
    picked out. No inline scripts anywhere (the pages' security policy allows only files from here). */
 (function () {
   'use strict';

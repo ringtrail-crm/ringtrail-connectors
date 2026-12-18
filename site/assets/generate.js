@@ -561,7 +561,7 @@
   function header(a, comment) {
     return [
       '# ' + comment,
-      '# Made with the connector builder at connectors.ringtrail.in. Check every line against the',
+      '# Made with the connector builder at ringtrail.in/integrations. Check every line against the',
       '# service\'s public documentation, then run: ringtrail-connect test ' + (a.id || '<id>')
     ];
   }

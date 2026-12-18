@@ -12,7 +12,7 @@ run it.
 This repository holds the connectors every Ringtrail server can install, Ringtrail's own and our partners':
 they are the examples to learn from. **A connector for your own Ringtrail server** doesn't come here: see
 [Your own connector](#your-own-connector). The step-by-step guide, a builder that needs no Git and the
-tool's downloads are at **[connectors.ringtrail.in](https://connectors.ringtrail.in/)**.
+tool's downloads are at **[ringtrail.in/integrations/build](https://ringtrail.in/integrations/build/)**.
 
 ## What's here
 
@@ -27,7 +27,7 @@ tool's downloads are at **[connectors.ringtrail.in](https://connectors.ringtrail
 | `examples/morning-quote/` | A complete Go extension to read. |
 | `docs/extensions.md` | The guide to Go extensions. |
 | `AGENTS.md` | A short brief for coding agents working here. |
-| `site/` | The pages of [connectors.ringtrail.in](https://connectors.ringtrail.in/): the guide, the builder, the downloads, and `llms.txt` for agents (its tests in `site/tests/`). Publish puts them there. |
+| `site/` | The builder's code and its tests (`site/tests/`), and `llms.txt` for agents. The pages people read are at [ringtrail.in/integrations/build](https://ringtrail.in/integrations/build/), built from these files; connectors.ringtrail.in's old pages forward there. |
 
 ## How a connector reaches every server
 
@@ -230,7 +230,7 @@ belongs to the level that added it. Level 2 added events out, `drop`, and `{sett
 A connector made for your Ringtrail server only (your website's form, your own back office, a service we
 don't have yet) is never published. You make it; we review it, sign it for your server, and give it to you.
 
-1. **Make it.** On [connectors.ringtrail.in](https://connectors.ringtrail.in/): the guide step by step, and
+1. **Make it.** On [ringtrail.in/integrations/build](https://ringtrail.in/integrations/build/): the guide step by step, and
    a builder that writes the files from what you fill in, with a **review code** to send us. Or with the
    tool, from [`template/`](template) (YAML) or `ringtrail-connect new --go` ([Go extensions](#go-extensions)).
 2. **Send it for review.** Without Git: send the review code to your Ringtrail contact (or with the site's

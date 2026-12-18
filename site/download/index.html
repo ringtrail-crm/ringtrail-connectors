@@ -3,129 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'">
-<meta name="color-scheme" content="light dark">
-<title>Get ringtrail-connect · Ringtrail connectors</title>
-<meta name="description" content="Download ringtrail-connect, the makers' tool for Ringtrail connectors, for Linux, macOS or Windows: test a connector the way Ringtrail does, and try it with real messages.">
-<link rel="icon" href="../assets/mark.svg" type="image/svg+xml">
-<link rel="stylesheet" href="../assets/site.css">
-<script src="../assets/site.js" defer></script>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="robots" content="noindex">
+<title>The tool · Ringtrail</title>
+<link rel="canonical" href="https://ringtrail.in/integrations/build/tool/">
+<meta http-equiv="refresh" content="0; url=https://ringtrail.in/integrations/build/tool/">
 </head>
 <body>
-<a class="skip" href="#main">Skip to the content</a>
-<header class="nav">
-  <div class="wrap">
-    <a class="brand" href="../" aria-label="Ringtrail connectors, home"><img src="../assets/mark.svg" alt="">Ringtrail <span>connectors</span></a>
-    <nav aria-label="Main">
-      <ul>
-        <li><a href="../build/">Builder</a></li>
-        <li><a href="../go/">Go extensions</a></li>
-        <li><a href="./" aria-current="page">Get the tool</a></li>
-        <li><a href="../llms.txt">For coding agents</a></li>
-      </ul>
-    </nav>
-  </div>
-</header>
-
-<main id="main">
-<section class="hero">
-  <div class="wrap">
-    <p class="eyebrow">ringtrail-connect {{TOOL_TAG}}</p>
-    <h1>Get the tool.</h1>
-    <p class="lede">One file, nothing to install. It tests your connector the way we do, and lets you try it with the service's real messages on your own computer.</p>
-  </div>
-</section>
-
-<section class="sec tight grey" aria-labelledby="dl-h">
-  <div class="wrap stack">
-    <h2 id="dl-h">Download</h2>
-    <p class="muted">For this computer: <b id="os-name">pick yours below</b>.</p>
-    <div class="oss">
-      <a class="os" data-os="linux-amd64" href="https://github.com/ringtrail-crm/ringtrail-connectors/releases/download/{{TOOL_TAG}}/ringtrail-connect-linux-amd64"><span class="tag" hidden>This computer</span><b>Linux (x86-64)</b><span class="small">Intel and AMD</span><code>ringtrail-connect-linux-amd64</code></a>
-      <a class="os" data-os="linux-arm64" href="https://github.com/ringtrail-crm/ringtrail-connectors/releases/download/{{TOOL_TAG}}/ringtrail-connect-linux-arm64"><span class="tag" hidden>This computer</span><b>Linux (ARM64)</b><span class="small">64-bit ARM</span><code>ringtrail-connect-linux-arm64</code></a>
-      <a class="os" data-os="darwin-arm64" href="https://github.com/ringtrail-crm/ringtrail-connectors/releases/download/{{TOOL_TAG}}/ringtrail-connect-darwin-arm64"><span class="tag" hidden>This computer</span><b>macOS (Apple silicon)</b><span class="small">M1 and later</span><code>ringtrail-connect-darwin-arm64</code></a>
-      <a class="os" data-os="darwin-amd64" href="https://github.com/ringtrail-crm/ringtrail-connectors/releases/download/{{TOOL_TAG}}/ringtrail-connect-darwin-amd64"><span class="tag" hidden>This computer</span><b>macOS (Intel)</b><span class="small">Macs with an Intel processor</span><code>ringtrail-connect-darwin-amd64</code></a>
-      <a class="os" data-os="windows-amd64" href="https://github.com/ringtrail-crm/ringtrail-connectors/releases/download/{{TOOL_TAG}}/ringtrail-connect-windows-amd64.exe"><span class="tag" hidden>This computer</span><b>Windows (x86-64)</b><span class="small">64-bit Windows</span><code>ringtrail-connect-windows-amd64.exe</code></a>
-    </div>
-    <p class="note">Check it against <a class="link" href="https://github.com/ringtrail-crm/ringtrail-connectors/releases/download/{{TOOL_TAG}}/SHA256SUMS">SHA256SUMS</a>, the release's checksums. Every file is on <a class="link" href="https://github.com/ringtrail-crm/ringtrail-connectors/releases/tag/{{TOOL_TAG}}">the release page</a>.</p>
-  </div>
-</section>
-
-<section class="sec" aria-labelledby="run-h">
-  <div class="wrap stack">
-    <h2 id="run-h">Check it and run it</h2>
-    <p class="lede">In a terminal, in the folder you downloaded it to, with SHA256SUMS beside it.</p>
-    <div class="ostabs" role="tablist" aria-label="Your computer" data-tabs>
-      <button type="button" role="tab" id="t-linux" data-os-tab="linux" aria-controls="r-linux" aria-selected="true">Linux</button>
-      <button type="button" role="tab" id="t-darwin" data-os-tab="darwin" aria-controls="r-darwin" aria-selected="false" tabindex="-1">macOS</button>
-      <button type="button" role="tab" id="t-windows" data-os-tab="windows" aria-controls="r-windows" aria-selected="false" tabindex="-1">Windows</button>
-    </div>
-    <div role="tabpanel" id="r-linux" aria-labelledby="t-linux" class="stack">
-      <div class="codebox"><pre id="c-linux">sha256sum ringtrail-connect-linux-amd64
-grep linux-amd64 SHA256SUMS          # the same checksum, or don't use it
-chmod +x ringtrail-connect-linux-amd64
-mv ringtrail-connect-linux-amd64 ringtrail-connect
-./ringtrail-connect version</pre><button class="copy" type="button" data-copy="c-linux">Copy</button></div>
-      <p class="note">On ARM64, the file ends in <code>-linux-arm64</code>.</p>
-    </div>
-    <div role="tabpanel" id="r-darwin" aria-labelledby="t-darwin" class="stack" hidden>
-      <div class="codebox"><pre id="c-darwin">shasum -a 256 ringtrail-connect-darwin-arm64
-grep darwin-arm64 SHA256SUMS         # the same checksum, or don't use it
-chmod +x ringtrail-connect-darwin-arm64
-mv ringtrail-connect-darwin-arm64 ringtrail-connect
-xattr -d com.apple.quarantine ringtrail-connect
-./ringtrail-connect version</pre><button class="copy" type="button" data-copy="c-darwin">Copy</button></div>
-      <p class="note">macOS marks a file downloaded in a browser and won't open a program from an unidentified developer. <code>xattr -d com.apple.quarantine</code> takes that mark off this one file: do it only when its checksum matches. If it says "No such xattr", the file had no mark. On an Intel Mac, the file ends in <code>-darwin-amd64</code>.</p>
-    </div>
-    <div role="tabpanel" id="r-windows" aria-labelledby="t-windows" class="stack" hidden>
-      <div class="codebox"><pre id="c-windows">Get-FileHash .\ringtrail-connect-windows-amd64.exe
-Select-String windows-amd64 .\SHA256SUMS     # the same checksum, or don't use it
-Rename-Item .\ringtrail-connect-windows-amd64.exe ringtrail-connect.exe
-Unblock-File .\ringtrail-connect.exe
-.\ringtrail-connect.exe version</pre><button class="copy" type="button" data-copy="c-windows">Copy</button></div>
-      <p class="note">In PowerShell. <code>Get-FileHash</code> shows the checksum in capitals; it is the same checksum. <code>Unblock-File</code> takes off the mark Windows puts on a downloaded file. Below, write <code>.\ringtrail-connect.exe</code> where it says <code>./ringtrail-connect</code>.</p>
-    </div>
-  </div>
-</section>
-
-<section class="sec tight grey" aria-labelledby="use-h">
-  <div class="wrap stack">
-    <h2 id="use-h">Test and try</h2>
-    <p class="label">Test a connector's folder: every sample, then the engine level its keys need, what it reaches, and any warning or problem. It's the check we run.</p>
-    <div class="codebox"><pre id="c-test">./ringtrail-connect test acme-leads</pre><button class="copy" type="button" data-copy="c-test">Copy</button></div>
-    <p class="label">Try it with the service's real messages, on your computer</p>
-    <div class="codebox"><pre id="c-try">./ringtrail-connect try acme-leads --secret webhook_key=@key.txt</pre><button class="copy" type="button" data-copy="c-try">Copy</button></div>
-    <div class="prose note">
-      <p>It prints an address on your computer (<code>http://127.0.0.1:8080/</code>, any path). Send it messages with <code>curl</code>, or point the service's webhook at a tunnel to that port, and it prints what each one gives: the lead or call, "ignored" and why, or "refused 401" and why. Nothing is kept, and nothing reaches a Ringtrail server. Ctrl-C stops it.</p>
-      <ul>
-        <li>Settings as the connect form takes them: <code>--set key=value</code>. Keys only from a file: <code>--secret key=@file</code>, never on the command line.</li>
-        <li><code>--save arrivals.yml</code> (outside the connector's folder) writes each message as a sample. Its names, numbers and ids are still real people's: replace them with made-up ones before they go in <code>samples.yml</code>.</li>
-        <li><code>--check</code> runs Test connection, and <code>--catch-up</code> one catch-up, against the service's real hosts with your own keys.</li>
-      </ul>
-    </div>
-    <p class="label">Start a Go extension</p>
-    <div class="codebox"><pre id="c-go">./ringtrail-connect new --go acme-backoffice</pre><button class="copy" type="button" data-copy="c-go">Copy</button></div>
-    <p class="note">Then <a href="../build/#send">send it for review</a>.</p>
-  </div>
-</section>
-</main>
-
-<footer>
-  <div class="wrap">
-    <div class="frow">
-      <a class="brand" href="../"><img src="../assets/mark.svg" alt="">Ringtrail</a>
-      <nav class="flinks" aria-label="More">
-        <a href="../">Connectors</a>
-        <a href="../build/">Builder</a>
-        <a href="../go/">Go extensions</a>
-        <a href="../llms.txt">For coding agents</a>
-        <a href="https://github.com/ringtrail-crm/ringtrail-connectors">The repository</a>
-        <a href="https://ringtrail.in/integrations/">Integrations</a>
-      </nav>
-    </div>
-    <p>Names of other services are their owners' trademarks. Ringtrail is not affiliated with or endorsed by them.</p>
-  </div>
-</footer>
-<p id="live" class="sr-only" aria-live="polite"></p>
+<p>The tool is now at <a href="https://ringtrail.in/integrations/build/tool/">ringtrail.in/integrations/build/tool</a>.</p>
 </body>
 </html>
