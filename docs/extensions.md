@@ -255,6 +255,59 @@ On your server, inside the connect service's own sandbox, with its own user and 
 - its log: what it writes to standard error (or prints), a line at most 1 KB and 100 lines a minute. We
   read it with you when something's wrong.
 
+## Limits
+
+What your program gets, in numbers. Design around them before you write code: a page that needs a
+form, or a file bigger than 10 MB, won't work, however it is written.
+
+**Its address** (`kind: app` with a `receive` step; `c.Address()`):
+
+| | |
+|---|---|
+| Address | one per connection: `https://<the CRM>/rt/connect/<connection>/<secret>`. Other pages are `?…` on it. Anyone with the address can call it: an admin can give the connection a new one |
+| Requests it takes | GET and POST only. The body up to `limits.message_kb` (1 to 1024), up to `limits.arrivals_per_min` (1 to 3000): both are required |
+| What `Receive` gets | the method, the query, the content type, the body and the sender's address. Never the headers (they can carry keys) |
+| Time to answer | 20 seconds |
+| What it answers | `Page`: `Text` (plain text) or `HTML`, up to **64 KB**, with a status from 200 to 599; or a `Redirect` to an address on one of its `outbound.hosts` (302, 303 or 307) |
+| How a page is shown | **sandboxed** on the CRM's own site: no scripts, **no forms**, no cookies, nothing loaded from anywhere else. Images only inside the page (`data:` addresses); CSS only inline. **Never cached**, and no referrer is sent on |
+
+So a page is something to read: a status, a list, a short report, a "Thanks". To let people choose
+something, use links back to the address (`?pick=12&ans=yes`). Each one is a GET your code answers, so
+make them safe to open twice. A page meant for one person carries a token you sign, so changing the
+link doesn't show someone else's.
+
+**Requests out:**
+
+| | |
+|---|---|
+| Where | only its `outbound.hosts`, HTTPS, never an inside address |
+| How many | up to `limits.requests_per_min` (at most 600) |
+| How much it reads | `c.Get(url, maxBytes)` and `Out.MaxBytes`: 1 MB by default, at most **20 MB** of an answer |
+| Keys | Ringtrail puts a `secret` setting into a request itself, where `outbound.auth` says or where your code writes `{{secret:<key>}}`. Your code never sees the value. One it needs as it is (to sign a request) is marked `expose: program`: say why when you send it to us |
+
+**Ringtrail's data and files:**
+
+| | |
+|---|---|
+| Records | only the kinds its `scopes` name. Each write scope needs a daily budget in `budgets:` (up to 100000), and every change has Undo |
+| Chains | a change made while handling an event counts one more hop than the event. Past **3** hops it is refused (`connect.ErrChain`), so connections reacting to each other stop |
+| Files | `c.File` gives a whole file, at most **10 MB**. Reading any record's files, an asset's photos too, needs `documents.read`; an email's attachments need `emails.read`. `c.Files` lists at most 500 of a record's files, `c.Documents` 100 at a time |
+| Files in | `c.AddDocument` and `c.AttachFile`: 10 MB each. They count towards the plan's storage and the daily `budgets.documents.write`, in MB |
+| Email | `c.Emails` gives each email's text up to 64 KB (HTML turned into text) |
+| Storage | `c.Save`: 50 keys, 16 KB each |
+| Notifications | none from 21:00 to 08:00 India time, and only to the audience the admin chose |
+| Its card | `Render`: at most 12 pieces, 6 stat tiles, lists of 10 lines, forms of 8 fields; never HTML |
+
+**The program:**
+
+| | |
+|---|---|
+| Size | at most 10 MB for each architecture we build |
+| Memory | `GOMEMLIMIT` 48 MiB. All connectors on a server share the connect service's memory (sized from the programs installed) |
+| CPU | `GOMAXPROCS` 2. All connectors on a server share a quarter of one CPU: nothing heavy (no video or image conversion of big files, no long loops) |
+| Steps | each step's time is in [Steps](#steps). Past it, the step is told to stop, and 2 seconds later the program is restarted |
+| Log | a line at most 1 KB, 100 lines a minute |
+
 ## Send it to us
 
 1. Send us the **source**: add us to its private repository, or send a tarball. Never a program you

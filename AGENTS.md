@@ -59,11 +59,15 @@ Done means `ringtrail-connect test` passes with no problem and no warning you ca
   client, no sockets, no `os/exec`, no `unsafe`, no files outside `TMPDIR`; use `c.Now()`, never
   `time.Now()`; give every notification and task a `Key`; no dependencies beyond the SDK unless needed.
 - `connector.yml`'s `program.steps` must match the steps the program takes exactly.
+- Read [docs/extensions.md](docs/extensions.md), *Limits*, before designing an extension. In particular,
+  a page it answers is sandboxed: up to 64 KB, no scripts, no forms, no images from elsewhere, never
+  cached. Files are read whole, at most 10 MB. All connectors share a quarter of one CPU.
 - Don't touch `.github/`, `makers.yml`, `tool.lock` or `signed/` unless the task is about them.
 - Commits here are landed by Ringtrail: open a pull request; don't expect it to be merged as is.
 
 ## Where the answers are
 
 - Manifest keys, samples, engine levels, signing: README.md.
+- What an extension may use, and every limit in numbers: docs/extensions.md, *Limits*.
 - A step's rules and each building block: the comments in `sdk/go/connect/steps.go` and `act.go`.
 - A worked extension: `examples/morning-quote/main.go`.
