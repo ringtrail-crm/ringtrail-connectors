@@ -16,7 +16,7 @@
 # connector: its code (connect/myoperator.go) asks for the link with the customer's API token, and
 # tells Test connection whether the token works. No catch-up: Search Logs is a POST.
 id: myoperator
-version: 1.1.0
+version: 1.1.1
 engine: {min: 1, target: 2}
 code: myoperator
 name: MyOperator
@@ -89,7 +89,7 @@ limits: {arrivals_per_min: 300, message_kb: 64, recording_mb: 100, requests_per_
 budgets: {calls.create: 5000}
 ceilings: {calls.create: 20000, arrivals_per_min: 1200}
 copy:
-  summary: "Every call on your MyOperator numbers in Ringtrail as it ends: who called, who took it, for how long, and its recording."
+  summary: "Every MyOperator call logged as it ends, recording included."
   steps: |
     1. Webhooks need MyOperator's API & Webhook access (on its SUV and Enterprise AI plans). If the
        APIs & Webhooks section says "Please contact support to use this feature", ask your MyOperator

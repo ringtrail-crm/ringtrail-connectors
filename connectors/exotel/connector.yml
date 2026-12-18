@@ -6,7 +6,7 @@
 # connection's secret address is the check, and the customer may add their own allowed ranges.
 # Passthru's EndTime is a constant (1970), so it isn't read. Numbers come 0-prefixed (09876…).
 id: exotel
-version: 1.0.0
+version: 1.0.1
 engine: {min: 1, target: 2}
 name: Exotel
 kind: calls
@@ -92,7 +92,7 @@ limits: {arrivals_per_min: 300, message_kb: 32, recording_mb: 100, requests_per_
 budgets: {calls.create: 5000}
 ceilings: {calls.create: 20000, arrivals_per_min: 1200}
 copy:
-  summary: "Every call on your Exotel numbers in Ringtrail, with its recording, summary and follow-ups."
+  summary: "Every Exotel call logged, with its recording and summary."
   steps: |
     1. In Exotel, open each call flow (App Bazaar) and add a Passthru applet after the Connect applet.
        Paste this connection's address as its URL and tick "Make Passthru Async".

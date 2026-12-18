@@ -1,7 +1,7 @@
 # Secret compliments, by Chai Break Labs: the harmless prank. Once a day someone on the team gets a
 # kind word out of the blue, from nobody in particular (main.go). Nothing outside Ringtrail, no key.
 id: secret-compliments
-version: 1.1.0
+version: 1.1.1
 engine: {min: 3, target: 3}
 code: secret-compliments
 program:
@@ -21,7 +21,7 @@ settings:
 budgets: {notify.send: 10}
 ceilings: {notify.send: 50}
 copy:
-  summary: "Once a day, someone on the team gets a kind, anonymous compliment out of the blue."
+  summary: "One kind, anonymous compliment a day, for someone on the team."
   steps: |
     1. Press Connect. Each workday, sometime between 11:00 and 17:00, one person gets a secret compliment.
     2. Never two to one person in a day, and everyone gets their turn.

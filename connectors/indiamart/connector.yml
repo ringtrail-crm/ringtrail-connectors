@@ -4,7 +4,7 @@
 # API with third-party CRMs"; Pull: "LMS CRM Integration V2"). IndiaMART doesn't sign its pushes
 # and publishes no addresses: the connection's secret address is the check.
 id: indiamart
-version: 1.0.0
+version: 1.0.1
 engine: {min: 1, target: 2}
 name: IndiaMART
 kind: leads
@@ -51,7 +51,7 @@ limits: {arrivals_per_min: 120, message_kb: 64, requests_per_min: 4, poll_every:
 budgets: {leads.create: 2000}
 ceilings: {leads.create: 10000, arrivals_per_min: 600}
 copy:
-  summary: "Every IndiaMART enquiry in Ringtrail as a lead, the moment it comes, for your telecallers in turn."
+  summary: "Every IndiaMART enquiry becomes a lead, the moment it arrives."
   steps: |
     1. In IndiaMART's Seller Panel, open Lead Manager, then ⋮ › Import/Export Leads › Push API.
     2. Choose "Other", name it Ringtrail, paste this connection's address as the Webhook Listener URL,

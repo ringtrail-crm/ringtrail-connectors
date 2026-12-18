@@ -4,7 +4,7 @@
 # in X-Ringtrail-Signature, and the Unix time in X-Ringtrail-Timestamp), required once the
 # admin turns "Only signed messages" on.
 id: webhook
-version: 1.0.0
+version: 1.0.1
 engine: {min: 1, target: 2}
 name: Custom webhook
 kind: leads
@@ -49,7 +49,7 @@ limits: {arrivals_per_min: 60, message_kb: 64}
 budgets: {leads.create: 1000}
 ceilings: {leads.create: 10000, arrivals_per_min: 600}
 copy:
-  summary: "Leads from your own website, app or another system, straight into Ringtrail."
+  summary: "Leads from your website or app, straight in."
   steps: |
     1. Send a POST with a JSON body to this connection's address:
        {"id": "your id for it", "name": "Ravi Kumar", "phone": "+91 98765 43210", "email": "", "city": "Pune",

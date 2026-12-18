@@ -2,7 +2,7 @@
 # customer's own address, signed like the Custom webhook's (docs/connectors.md, "Events out").
 # It reaches only the host of the address they give, over HTTPS, never an inside address.
 id: webhook-out
-version: 1.0.0
+version: 1.0.1
 engine: {min: 2, target: 2}
 name: Webhook out
 kind: events
@@ -31,7 +31,7 @@ limits: {sends_per_min: 60}
 budgets: {events.send: 5000}
 ceilings: {events.send: 20000, sends_per_min: 300}
 copy:
-  summary: "Every new lead and call sent to your own system the moment it happens, signed."
+  summary: "New leads and calls sent to your system, instantly and signed."
   steps: |
     1. Enter your system's address (https). Ringtrail sends it a POST with a JSON body for each new lead,
        each call filed and each call analysed: {"v": 1, "event": "lead.created", "id": "evt_…", "at": "…",

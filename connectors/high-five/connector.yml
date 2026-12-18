@@ -2,7 +2,7 @@
 # of the day tells everyone who made calls how many, with only the good news (main.go). Nothing
 # outside Ringtrail, no key.
 id: high-five
-version: 1.1.0
+version: 1.1.1
 engine: {min: 3, target: 3}
 code: high-five
 program:
@@ -21,7 +21,7 @@ settings:
 budgets: {notify.send: 1000}
 ceilings: {notify.send: 5000}
 copy:
-  summary: "At 18:30, everyone who made calls hears their count and what went well: beating yesterday, a personal best, the top 3."
+  summary: "An evening cheer for everyone who made calls today."
   steps: |
     1. Press Connect. From now on it counts each person's calls; at 18:30 everyone who made calls gets a high five.
     2. Only good news: nobody hears they're behind, and nobody who made no calls hears anything.

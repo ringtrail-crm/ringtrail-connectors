@@ -1,7 +1,7 @@
 # Desk buddy, by Chai Break Labs: drink-water and stretch reminders during work hours, as a
 # notification or as a task due now (main.go). Nothing outside Ringtrail, no key.
 id: desk-buddy
-version: 1.1.0
+version: 1.1.1
 engine: {min: 3, target: 3}
 code: desk-buddy
 program:
@@ -26,7 +26,7 @@ settings:
 budgets: {notify.send: 2000, tasks.create: 1000}
 ceilings: {notify.send: 20000, tasks.create: 10000}
 copy:
-  summary: "Reminders to drink water and stretch every couple of hours, so the team stays fresh till evening."
+  summary: "Nudges to drink water and stretch, so the team stays fresh."
   steps: |
     1. Press Connect. Everyone gets a reminder at 10:00, 12:00, 14:00, 16:00 and 18:00, Monday to Saturday:
        water and stretching take turns.

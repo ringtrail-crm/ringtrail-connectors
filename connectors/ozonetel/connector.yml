@@ -14,7 +14,7 @@
 # The docs name no host for AudioFile (only "http://recordings.xxx/xxx/xxx.mp3"), so recordings
 # aren't fetched.
 id: ozonetel
-version: 1.0.0
+version: 1.0.1
 engine: {min: 2, target: 2}
 name: Ozonetel
 kind: calls
@@ -62,7 +62,7 @@ limits: {arrivals_per_min: 300, message_kb: 32, recording_mb: 100}
 budgets: {calls.create: 5000}
 ceilings: {calls.create: 20000, arrivals_per_min: 1200}
 copy:
-  summary: "Every call of your Ozonetel CloudAgent campaigns in Ringtrail as it ends, with the agent who took it and follow-ups."
+  summary: "Every Ozonetel CloudAgent call logged, with who took it."
   steps: |
     1. In CloudAgent, open Admin › Settings › Admin settings › Account Settings › System Settings and
        paste this connection's address as the Callback URL. A campaign with its own "URL to Push" sends

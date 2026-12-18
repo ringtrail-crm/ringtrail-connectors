@@ -12,7 +12,7 @@
 # gives an hour's token, so it's a Go connector: its code (connect/smartflo.go) signs in, renews the
 # token, and puts each call record in the webhook body's shape, so the one map reads both.
 id: smartflo
-version: 1.1.0
+version: 1.1.1
 engine: {min: 1, target: 2}
 code: smartflo
 name: Tata Tele Smartflo
@@ -75,7 +75,7 @@ limits: {arrivals_per_min: 300, message_kb: 32, recording_mb: 100, requests_per_
 budgets: {calls.create: 5000}
 ceilings: {calls.create: 20000, arrivals_per_min: 1200}
 copy:
-  summary: "Every call on your Smartflo numbers in Ringtrail, with its recording, summary and follow-ups."
+  summary: "Every Smartflo call logged, with its recording and summary."
   steps: |
     1. Webhooks are switched on by Smartflo's support team: ask them to enable Webhook for your account.
     2. In Smartflo, open API Connect › Webhook › Add Webhook and fill it in:
