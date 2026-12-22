@@ -323,3 +323,10 @@ Our review then reads the diff. Ringtrail's signing keys are never in this repos
 Never commit a private key (`.gitignore` keeps out `*.key`). Report a security problem privately, as
 [our security policy](https://github.com/ringtrail-crm/.github/blob/main/SECURITY.md) says, never in an
 issue or pull request.
+
+## License
+
+The files in this repository are open source under the [MIT License](LICENSE). It covers this repository
+only: Ringtrail's server, CRM and Android app, and the `ringtrail-connect` program on the releases page, are
+not part of it. Names and logos, ours and those of the services connected here, belong to their owners and
+aren't licensed.

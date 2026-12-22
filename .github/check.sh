@@ -13,7 +13,7 @@ err() { echo "::error file=$1::$2"; fail=1; }
 # What may be here, and nothing else (a private key, a build, a stray file).
 while IFS= read -r f; do
     case "$f" in
-    README.md | makers.yml | tool.lock | .gitignore | .github/*) ;;
+    README.md | LICENSE | makers.yml | tool.lock | .gitignore | .github/*) ;;
     connectors/*/connector.yml | connectors/*/samples.yml | connectors/*/guide.md | connectors/*/icon.svg | connectors/*/icon.png) ;;
     connectors/*/*.go | connectors/*/go.mod | connectors/*/go.sum) ;;   # Ringtrail's own Go extensions
     template/connector.yml | template/samples.yml | template/guide.md) ;;
