@@ -1,0 +1,184 @@
+# Ringtrail connectors: a guide for coding agents
+
+> How to make a connector for one customer's own Ringtrail server, test it, and send it for review.
+> Ringtrail (a CRM for telecalling teams) reviews it, builds it and signs it for that customer's server only.
+> Nothing a customer makes is published. Site: https://ringtrail.in/integrations/build/
+
+## What a connector is
+
+A connector brings leads or calls from another service into Ringtrail (a portal, a marketplace, a
+phone system, a website form), or sends Ringtrail's own events (a new lead, a call) out to another system.
+
+It is a folder whose name is its id (lower-case letters, digits and `-`, 2 to 41 characters; begin it with
+the customer's company name, like `acme-leads`, so it can't clash with another connector):
+
+    <id>/connector.yml   what it receives, who may send it, how each message becomes a lead or call,
+                         the only hosts it may reach, its settings, limits and card words
+    <id>/samples.yml     at least 3 messages, each with what it must give: they prove the connector
+    <id>/guide.md        how the customer's admin sets it up, in plain words
+    <id>/icon.svg        optional: square, at most 64 KB (or icon.png, which a review code can't carry)
+
+## Two kinds: pick one
+
+- YAML connector (the default). A service sends leads or calls by webhook (a POST with JSON or a form, or
+  a GET), or Ringtrail's events go out to an address. No code, nothing to build.
+- Go extension. Only when a manifest can't say it: a sign-in that has to be renewed, several requests put
+  together, the customer's own back office, a card or schedule for the team in Ringtrail. Its steps are
+  the customer's own Go code (Go 1.25 or later; Ringtrail server 0.1.76 or later). Ringtrail reviews the
+  source and builds it: send the source, never a built program.
+
+## Read these first
+
+- https://raw.githubusercontent.com/ringtrail-crm/ringtrail-connectors/main/AGENTS.md
+- https://raw.githubusercontent.com/ringtrail-crm/ringtrail-connectors/main/README.md
+  (every manifest key, settings, inbound, outbound, map, samples, engine levels: the reference)
+- https://raw.githubusercontent.com/ringtrail-crm/ringtrail-connectors/main/template/connector.yml
+- https://raw.githubusercontent.com/ringtrail-crm/ringtrail-connectors/main/template/samples.yml
+- https://raw.githubusercontent.com/ringtrail-crm/ringtrail-connectors/main/template/guide.md
+- Go extensions: https://raw.githubusercontent.com/ringtrail-crm/ringtrail-connectors/main/docs/extensions.md
+  The SDK is https://github.com/ringtrail-crm/ringtrail-connectors/tree/main/sdk/go and a complete
+  example is https://github.com/ringtrail-crm/ringtrail-connectors/tree/main/examples/morning-quote
+- Ringtrail's own connectors show the patterns:
+  https://github.com/ringtrail-crm/ringtrail-connectors/tree/main/connectors
+
+Use only keys and commands those documents describe. Unknown manifest keys are errors.
+
+## Get the tool: ringtrail-connect
+
+Release tool-v3.2. One file per computer; check it against SHA256SUMS before running it.
+
+    https://github.com/ringtrail-crm/ringtrail-connectors/releases/download/tool-v3.2/ringtrail-connect-linux-amd64
+    https://github.com/ringtrail-crm/ringtrail-connectors/releases/download/tool-v3.2/ringtrail-connect-linux-arm64
+    https://github.com/ringtrail-crm/ringtrail-connectors/releases/download/tool-v3.2/ringtrail-connect-darwin-amd64
+    https://github.com/ringtrail-crm/ringtrail-connectors/releases/download/tool-v3.2/ringtrail-connect-darwin-arm64
+    https://github.com/ringtrail-crm/ringtrail-connectors/releases/download/tool-v3.2/ringtrail-connect-windows-amd64.exe
+    https://github.com/ringtrail-crm/ringtrail-connectors/releases/download/tool-v3.2/SHA256SUMS
+
+Linux (macOS: `shasum -a 256`, the darwin file, and `xattr -d com.apple.quarantine ringtrail-connect`
+after checking; Windows: `Get-FileHash`, `Unblock-File`, and run the `.exe`):
+
+    curl -fsSLO --retry 3 https://github.com/ringtrail-crm/ringtrail-connectors/releases/download/tool-v3.2/ringtrail-connect-linux-amd64
+    curl -fsSLO --retry 3 https://github.com/ringtrail-crm/ringtrail-connectors/releases/download/tool-v3.2/SHA256SUMS
+    grep ' ringtrail-connect-linux-amd64$' SHA256SUMS | sha256sum -c -     # must say OK
+    chmod +x ringtrail-connect-linux-amd64 && mv ringtrail-connect-linux-amd64 ringtrail-connect
+    ./ringtrail-connect version
+
+## Make a YAML connector
+
+1. Make the folder. Either a person fills in the builder at https://ringtrail.in/integrations/build/builder/ and
+   gives you the .zip (it unzips to `<id>/`), or copy the template:
+
+       mkdir acme-leads
+       for f in connector.yml samples.yml guide.md; do
+         curl -fsSL --retry 3 -o acme-leads/$f https://raw.githubusercontent.com/ringtrail-crm/ringtrail-connectors/main/template/$f
+       done
+
+   Then set `id:` in connector.yml to the folder's name.
+2. Fill it in from the service's public documentation only: its message format, the path of each field,
+   how it proves a message is its own (a key in the address or a header, a signature, published sending
+   addresses), and every host it is reached at. Leads need `external_id`, and `phone` or `email`. Calls
+   need `external_id`, `customer`, `started_at` and `status`.
+3. Write samples: each message type the service sends, the ones to ignore, and a refusal for each check
+   on who may send. Shape each body exactly as the documentation shows it, with made-up names, numbers
+   and ids. For calls, include a recording link so its host is checked.
+4. Test it, and repeat until every sample passes with no problem:
+
+       ./ringtrail-connect test acme-leads
+
+   Read the whole output, not only the exit code: it ends with the engine level its keys need, every
+   host it reaches, and any warning or problem. Done means "N of N" samples passed, no line with
+   "problem", and no warning you can't explain. Set `engine.min` to the level it reports.
+5. Optional, with the service's real messages on your own computer (nothing is kept or sent to Ringtrail):
+
+       ./ringtrail-connect try acme-leads --secret webhook_key=@key.txt
+
+   Settings with `--set key=value`; keys only from a file with `--secret key=@file`. `--save <file>`
+   (outside the folder) writes each message as a sample: replace its real names, numbers and ids with
+   made-up ones before it goes in samples.yml.
+6. Send it for review (below).
+
+## Make a Go extension
+
+    ./ringtrail-connect new --go acme-backoffice     # connector.yml, main.go, go.mod: passes test as is
+    ./ringtrail-connect test acme-backoffice         # go vet, go test, then its steps against a pretend Ringtrail
+
+Follow docs/extensions.md. `program.steps` in connector.yml must match the steps the program takes. Then
+send the source for review (below).
+
+## Things the tool enforces that are easy to miss
+
+- Samples run at a fixed clock, 2026-12-10 12:00 UTC. A sample's `want` is a partial match: list the
+  fields that matter.
+- A sample can't carry request headers. A key or signature the service sends in a header can't be proved
+  by a sample that passes the check: test the fields with a sample marked `catch_up: true` (it skips the
+  checks on who may send), and that a message without the header is refused (`want: {refused: 401}`).
+  Check a real signed message with `try`.
+- A sample's `sign:` signs the way Ringtrail signs (its Custom webhook), not the way another service does.
+- Samples come from 203.0.113.9 unless they set `ip:`; use it to prove published sending ranges.
+- `limits`: `arrivals_per_min` and `message_kb` always; calls also `recording_mb`; anything with
+  `outbound.hosts` also `requests_per_min`; events `sends_per_min`. `budgets` for each scope it writes.
+- Call `status` must be one of `answered`, `missed`, `busy`, `failed`, `voicemail`; map the service's words
+  with `values`, and give a `default`.
+- `drop` and events out (`on`, `send`) need `engine.min: 2`.
+
+## Hard rules
+
+- Build only from the service's public documentation. Samples use made-up names, numbers and ids: never a
+  real person's data, never real keys.
+- Never put a private key, a token or a built program in the folder. Secrets are settings of type `secret`.
+- Every address a connector reaches is in its `outbound.hosts`, HTTPS only, the narrowest host and path.
+- Ask for the fewest scopes and settings that work. Every `text` setting has a `pattern`.
+- Go extensions: requests only through the SDK (`c.Get`, `c.Do`, `c.PostForm`, `c.PostJSON`); no
+  `net/http` client, no sockets, no `os/exec`, no `unsafe` or cgo, no files outside `TMPDIR`; `c.Now()`,
+  never `time.Now()`; give every notification and task a `Key`; no dependencies beyond the SDK and Go's
+  standard library unless needed.
+- Raise `version:` with every change: a fix 1.0.1, something new 1.1.0, a big change 2.0.0.
+- Don't sign or pack it yourself for review: Ringtrail builds and signs it.
+
+<!-- SEND FOR REVIEW (start): the one place in this file that says how a connector reaches Ringtrail. -->
+## Send it for review
+
+When `ringtrail-connect test` passes with no problem, the connector goes to Ringtrail. Ringtrail reviews
+it, builds it, and signs it for the customer's Ringtrail server only; the customer's admin installs the
+signed `.rtcs` file under Administration › Integrations › Install a connector file (or Ringtrail installs
+it). Nothing is published. An update: change it, raise `version:`, and send it again.
+
+With Git (always for a Go extension): each customer can have a private repository,
+`ringtrail-crm/ext-<their account name>`; ask their Ringtrail contact for it, with the GitHub account to
+invite. Open a pull request there with the folder as `connectors/<id>/`. Ringtrail's approval of the pull
+request is the review. Send source only, never a built program.
+
+Without Git (a YAML connector): send a review code, which holds the folder's files.
+- In the builder, https://ringtrail.in/integrations/build/builder/ : "Copy review code". For files made elsewhere,
+  pick them at https://ringtrail.in/integrations/build/send/ .
+- Or make it yourself: `rtc1.` followed by base64url, without padding, of the gzip of this UTF-8 JSON:
+  {"id": "<id>", "version": "<version>", "files": {"connector.yml": "…", "samples.yml": "…",
+  "guide.md": "…", "icon.svg": "…"}}  (icon.svg only if there is one; no other files).
+  With the folder `acme-leads/` and its version:
+
+      python3 - acme-leads 1.0.0 <<'EOF'
+      import base64, gzip, json, os, sys
+      folder, version = sys.argv[1], sys.argv[2]
+      names = ["connector.yml", "samples.yml", "guide.md", "icon.svg"]
+      files = {n: open(os.path.join(folder, n), encoding="utf-8").read()
+               for n in names if os.path.exists(os.path.join(folder, n))}
+      data = {"id": os.path.basename(os.path.normpath(folder)), "version": version, "files": files}
+      print("rtc1." + base64.urlsafe_b64encode(gzip.compress(json.dumps(data).encode())).decode().rstrip("="))
+      EOF
+
+Then the customer sends the code to their Ringtrail contact (email or WhatsApp); Ringtrail turns it into
+a pull request in their private repository and reviews it there. Where
+https://ringtrail.in/integrations/build/send/ shows a form, it sends the same code from the page, with
+the customer's name, phone, email and Ringtrail address. A code over 14,400 characters is too big to send that way: send the .zip of the folder
+to the Ringtrail contact instead.
+<!-- SEND FOR REVIEW (end) -->
+
+## Pages
+
+- https://ringtrail.in/integrations/build/ : which kind to build, and the path from build to install
+- https://ringtrail.in/integrations/build/builder/ : the builder for YAML connectors (leads in, calls in, events out)
+- https://ringtrail.in/integrations/build/agents/ : the prompt for your coding agent
+- https://ringtrail.in/integrations/build/go/ : Go extensions
+- https://ringtrail.in/integrations/build/tool/ : the tool, for each computer
+- https://ringtrail.in/integrations/build/send/ : send it for review
+- https://ringtrail.in/integrations/ : the connectors every Ringtrail server already has
